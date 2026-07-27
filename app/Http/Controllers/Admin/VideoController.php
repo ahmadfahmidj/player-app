@@ -8,6 +8,7 @@ use App\Jobs\ProcessVideoRotation;
 use App\Models\Video;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -18,8 +19,9 @@ class VideoController extends Controller
         $activeChannel = \Illuminate\Support\Facades\View::shared('activeChannel');
         $videos = $activeChannel ? $activeChannel->videos()->orderByPivot('order')->get() : collect();
         $allVideos = Video::query()->orderBy('title')->get();
+        $pendingOptimizationVideoIds = $this->pendingOptimizationVideoIds();
 
-        return view('admin.videos', compact('videos', 'allVideos', 'activeChannel'));
+        return view('admin.videos', compact('videos', 'allVideos', 'activeChannel', 'pendingOptimizationVideoIds'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -60,7 +62,7 @@ class VideoController extends Controller
         $duration = 0;
         if (function_exists('shell_exec')) {
             $fullPath = Storage::disk('public')->path($path);
-            $output = shell_exec('ffprobe -v quiet -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 '.escapeshellarg($fullPath).' 2>/dev/null');
+            $output = shell_exec(escapeshellarg(config('services.ffmpeg.probe_binary')).' -v quiet -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 '.escapeshellarg($fullPath).' 2>/dev/null');
             if ($output) {
                 $duration = (int) round((float) trim($output));
             }
@@ -143,5 +145,33 @@ class VideoController extends Controller
         }
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * @return array<int, true>
+     */
+    private function pendingOptimizationVideoIds(): array
+    {
+        return DB::table('jobs')
+            ->where('payload', 'like', '%App\\\\Jobs\\\\ProcessVideoOptimization%')
+            ->pluck('payload')
+            ->map(fn (string $payload): ?int => $this->videoIdFromOptimizationPayload($payload))
+            ->filter()
+            ->mapWithKeys(fn (int $videoId): array => [$videoId => true])
+            ->all();
+    }
+
+    private function videoIdFromOptimizationPayload(string $payload): ?int
+    {
+        $decodedPayload = json_decode($payload, true);
+        $command = is_array($decodedPayload) ? ($decodedPayload['data']['command'] ?? '') : '';
+
+        if (! is_string($command)) {
+            return null;
+        }
+
+        preg_match('/s:5:"class";s:\d+:"App\\\\Models\\\\Video";s:2:"id";i:(\d+)/', $command, $matches);
+
+        return isset($matches[1]) ? (int) $matches[1] : null;
     }
 }

@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'ffmpeg' => [
+        'binary' => env('FFMPEG_BINARY', storage_path('app/bin/ffmpeg')),
+        'probe_binary' => env('FFPROBE_BINARY', storage_path('app/bin/ffprobe')),
+    ],
+
 ];

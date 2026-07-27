@@ -154,9 +154,9 @@
                                         <div class="text-xs font-bold text-gray-800 truncate">{{ $video->title }}</div>
                                         <div class="text-[10px] text-gray-500 truncate flex items-center gap-1">
                                             <span class="truncate">{{ $video->filename }}</span>
-                                            @unless ($video->is_optimized)
+                                            @if ($pendingOptimizationVideoIds[$video->id] ?? false)
                                                 <span class="shrink-0 text-[9px] font-semibold px-1 py-0.5 bg-yellow-100 text-yellow-700 border border-yellow-300 rounded">{{ __('Processing...') }}</span>
-                                            @endunless
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -209,9 +209,9 @@
                                     <div class="text-xs font-bold text-gray-700 truncate">{{ $v->title }}</div>
                                     <div class="text-[10px] text-gray-400 truncate flex items-center gap-1">
                                         <span class="truncate">{{ $v->filename }}</span>
-                                        @unless ($v->is_optimized)
+                                        @if ($pendingOptimizationVideoIds[$v->id] ?? false)
                                             <span class="shrink-0 text-[9px] font-semibold px-1 py-0.5 bg-yellow-100 text-yellow-700 border border-yellow-300 rounded">{{ __('Processing...') }}</span>
-                                        @endunless
+                                        @endif
                                     </div>
                                 </div>
                             </div>

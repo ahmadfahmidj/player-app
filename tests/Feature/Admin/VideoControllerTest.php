@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Models\Video;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -93,6 +94,43 @@ test('authenticated user can add an existing video to playlist', function () {
         'channel_id' => $this->channel->id,
         'video_id' => $video->id,
     ]);
+});
+
+test('video library only shows processing badge for queued optimization jobs', function () {
+    $finishedVideo = Video::factory()->create([
+        'title' => 'Finished Video',
+        'is_optimized' => false,
+    ]);
+    $queuedVideo = Video::factory()->create([
+        'title' => 'Queued Video',
+        'is_optimized' => false,
+    ]);
+
+    $this->channel->videos()->attach($finishedVideo->id, ['order' => 1]);
+    $this->channel->videos()->attach($queuedVideo->id, ['order' => 2]);
+
+    DB::table('jobs')->insert([
+        'queue' => 'default',
+        'payload' => json_encode([
+            'displayName' => 'App\\Jobs\\ProcessVideoOptimization',
+            'data' => [
+                'command' => 's:5:"class";s:16:"App\\Models\\Video";s:2:"id";i:'.$queuedVideo->id.';',
+            ],
+        ]),
+        'attempts' => 0,
+        'reserved_at' => null,
+        'available_at' => now()->timestamp,
+        'created_at' => now()->timestamp,
+    ]);
+
+    $response = $this->get(route('admin.videos'));
+
+    $response->assertOk()
+        ->assertSee('Finished Video')
+        ->assertSee('Queued Video')
+        ->assertSee('Processing...', false);
+
+    expect(substr_count($response->getContent(), 'Processing...'))->toBe(2);
 });
 
 test('uploading a new video with empty existing_video_id succeeds', function () {

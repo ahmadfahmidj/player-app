@@ -196,7 +196,7 @@
                                         </h3>
                                         <div class="flex items-center gap-2 mt-0.5">
                                             <span
-                                                class="text-[10px] text-gray-500 font-mono">{{ gmdate('m:s', $video->duration) }}</span>
+                                                class="text-[10px] text-gray-500 font-mono">{{ $video->formatted_duration }}</span>
                                         </div>
                                     </div>
 

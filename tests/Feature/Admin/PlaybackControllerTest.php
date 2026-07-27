@@ -50,6 +50,20 @@ test('admin can view dashboard', function () {
         ->assertViewHas(['videos', 'state']);
 });
 
+test('dashboard displays video duration with hours', function () {
+    /** @var \Tests\TestCase $this */
+    $video = Video::factory()->create([
+        'title' => 'Long Video',
+        'duration' => 3661,
+    ]);
+    $this->channel->videos()->attach($video->id, ['order' => 1]);
+
+    $this->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertSee('Long Video')
+        ->assertSee('1:01:01');
+});
+
 test('play updates state and dispatches event', function () {
     /** @var \Tests\TestCase $this */
     Event::fake([VideoPlayed::class]);

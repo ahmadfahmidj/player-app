@@ -50,7 +50,8 @@ class ProcessVideoOptimization implements ShouldQueue
         $vfFlag = $this->rotate ? '-vf "transpose=1"' : '';
 
         $cmd = sprintf(
-            'ffmpeg -y -i %s %s -c:v libx264 -profile:v baseline -level:v 3.1 -pix_fmt yuv420p -preset ultrafast -crf 23 -threads 0 -movflags +faststart -c:a aac -b:a 128k %s 2>&1',
+            '%s -y -i %s %s -c:v libx264 -profile:v baseline -level:v 3.1 -pix_fmt yuv420p -preset ultrafast -crf 23 -threads 0 -movflags +faststart -c:a aac -b:a 128k %s 2>&1',
+            escapeshellarg(config('services.ffmpeg.binary')),
             escapeshellarg($fullOriginalPath),
             $vfFlag,
             escapeshellarg($fullTempPath)

@@ -48,7 +48,8 @@ class ProcessVideoRotation implements ShouldQueue
         // -preset ultrafast prioritizes speed over compression
         // -threads 0 lets FFmpeg use all available CPU cores
         $cmd = sprintf(
-            'ffmpeg -y -i %s -vf "transpose=1" -c:a copy -c:v libx264 -preset ultrafast -crf 23 -threads 0 %s 2>&1',
+            '%s -y -i %s -vf "transpose=1" -c:a copy -c:v libx264 -preset ultrafast -crf 23 -threads 0 %s 2>&1',
+            escapeshellarg(config('services.ffmpeg.binary')),
             escapeshellarg($fullOriginalPath),
             escapeshellarg($fullTempPath)
         );
