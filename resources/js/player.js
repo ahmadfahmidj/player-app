@@ -35,6 +35,7 @@ async function initPlayer() {
     // Init video.js
     player = videojs('my-video', {
         controls: false,
+        bigPlayButton: false,
         autoplay: false,
         preload: 'auto',
         fluid: false,
@@ -70,6 +71,7 @@ async function initPlayer() {
 
     // Handle video end
     player.on('ended', () => handleVideoEnded());
+    player.on('playing', () => hideVideoTransition());
 
     // Subscribe to broadcast channel
     window.Echo.channel(`tv-broadcast.${channelSlug}`)
@@ -89,6 +91,7 @@ async function initPlayer() {
         .listen('VideoChanged', (e) => {
             currentVideoId = e.video_id;
             loopMode = e.loop_mode;
+            showVideoTransition();
             // Fetch the video URL from state
             fetch(`/api/player/state?channel=${channelSlug}`).then(r => r.json()).then(s => {
                 if (s.video_url) {
@@ -120,6 +123,14 @@ async function initPlayer() {
         .listen('ForceRefresh', () => {
             window.location.reload();
         });
+}
+
+function showVideoTransition() {
+    document.getElementById('video-transition')?.classList.add('is-visible');
+}
+
+function hideVideoTransition() {
+    document.getElementById('video-transition')?.classList.remove('is-visible');
 }
 
 function initImageSlideshow(slides) {

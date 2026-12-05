@@ -62,6 +62,30 @@
             height: 100% !important;
         }
 
+        .video-js .vjs-big-play-button {
+            display: none !important;
+        }
+
+        #video-transition {
+            position: absolute;
+            inset: 0;
+            z-index: 14;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: #050505;
+        }
+
+        #video-transition.is-visible {
+            display: flex;
+        }
+
+        #video-transition img {
+            width: min(28vw, 180px);
+            height: min(28vw, 180px);
+            object-fit: contain;
+        }
+
         /* Ticker - TV-optimized (no backdrop-filter) */
         #ticker-glass {
             position: absolute;
@@ -293,13 +317,17 @@
     <!-- Un-rotated Video Container (Hardware Native) -->
     <div id="video-bg"
         style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; z-index: 5; overflow: hidden; background: #000;">
-        <video id="my-video" class="video-js vjs-big-play-centered" playsinline>
+        <video id="my-video" class="video-js" playsinline>
             <p class="vjs-no-js">{{ __('Please enable JavaScript to view this player.') }}</p>
         </video>
     </div>
 
     <!-- Rotated UI Wrapper -->
     <div id="player-wrap" style="{{ $screenStyle }} z-index: 10; pointer-events: none;">
+        <div id="video-transition" class="is-visible" aria-hidden="true">
+            <img src="{{ asset('favicon.svg') }}" alt="">
+        </div>
+
         <div id="ui-container" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 15;">
             @if ($logoUrl)
                 <img id="logo" src="{{ $logoUrl }}" alt="Logo">
