@@ -13,6 +13,8 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/player.js',
                 'resources/js/admin.js',
+                'resources/js/date-time-picker.js',
+                'resources/js/schedule-request.js',
             ],
             refresh: true,
         }),

@@ -48,14 +48,15 @@ class EventSchedule extends Model
     }
 
     /**
-     * The approved event that already occupies one of the given rooms in this period. Channels that are not a room never conflict.
+     * The event that already occupies one of the given rooms in this period. Channels that are not a room never conflict.
+     * Only approved events count, unless requests awaiting approval are included.
      *
      * @param  array<int, int|string>  $channelIds
      */
-    public static function findConflict(array $channelIds, CarbonInterface $startsAt, CarbonInterface $endsAt, ?int $ignoreId = null): ?self
+    public static function findConflict(array $channelIds, CarbonInterface $startsAt, CarbonInterface $endsAt, ?int $ignoreId = null, bool $includePending = false): ?self
     {
         return static::query()
-            ->approved()
+            ->whereIn('status', $includePending ? [EventScheduleStatus::Approved, EventScheduleStatus::Pending] : [EventScheduleStatus::Approved])
             ->where('starts_at', '<', $endsAt)
             ->where('ends_at', '>', $startsAt)
             ->whereHas('channels', fn (Builder $query) => $query->rooms()->whereKey($channelIds))
@@ -69,6 +70,11 @@ class EventSchedule extends Model
         return $this->channels->where('is_room', true)->pluck('name')->implode(', ');
     }
 
+    public function roomPhotoUrl(): ?string
+    {
+        return $this->channels->where('is_room', true)->pluck('photo_url')->filter()->first();
+    }
+
     public function timeRange(): string
     {
         return $this->starts_at->format('H.i').' – '.$this->ends_at->format('H.i');
@@ -78,6 +84,19 @@ class EventSchedule extends Model
     public function scopeApproved(Builder $query): void
     {
         $query->where('status', EventScheduleStatus::Approved);
+    }
+
+    /**
+     * Events that take place in a meeting room, in the order they start.
+     *
+     * @param  Builder<EventSchedule>  $query
+     */
+    public function scopeInRooms(Builder $query): void
+    {
+        $query->with('channels')
+            ->whereHas('channels', fn (Builder $query) => $query->rooms())
+            ->orderBy('starts_at')
+            ->orderBy('id');
     }
 
     /** @param Builder<EventSchedule> $query */

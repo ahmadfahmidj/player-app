@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\EventSchedule;
+use App\Support\DateInput;
 use App\Support\EventScheduleStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
@@ -16,7 +17,7 @@ class EventScheduleRequest extends FormRequest
     }
 
     /**
-     * Blank inputs arrive as null, but these columns are not nullable.
+     * Blank inputs arrive as null, but these columns are not nullable. The form sends the date and the time separately.
      */
     protected function prepareForValidation(): void
     {
@@ -24,6 +25,17 @@ class EventScheduleRequest extends FormRequest
             if ($this->exists($field) && $this->input($field) === null) {
                 $this->merge([$field => '']);
             }
+        }
+
+        foreach (['starts_at', 'ends_at'] as $field) {
+            if (! $this->hasAny(["{$field}_date", "{$field}_time"])) {
+                continue;
+            }
+
+            $date = DateInput::toIso($this->input("{$field}_date"));
+            $time = $this->input("{$field}_time");
+
+            $this->merge([$field => is_string($date) && is_string($time) ? "{$date} {$time}" : null]);
         }
     }
 

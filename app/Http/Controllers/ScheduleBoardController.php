@@ -6,7 +6,6 @@ use App\Models\Channel;
 use App\Models\EventSchedule;
 use App\Models\Setting;
 use App\Support\EventScheduleStatus;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\View\View;
 
 class ScheduleBoardController extends Controller
@@ -18,9 +17,9 @@ class ScheduleBoardController extends Controller
      */
     public function __invoke(): View
     {
-        $running = $this->roomSchedules()->approved()->currentlyRunning()->get();
+        $running = EventSchedule::query()->inRooms()->approved()->currentlyRunning()->get();
 
-        $upcoming = $this->roomSchedules()
+        $upcoming = EventSchedule::query()->inRooms()
             ->where('status', '!=', EventScheduleStatus::Rejected)
             ->where('starts_at', '>', now())
             ->limit(self::MAX_UPCOMING)
@@ -32,15 +31,5 @@ class ScheduleBoardController extends Controller
         $logoUrl = $logoPath ? asset('storage/'.$logoPath) : asset('favicon.svg');
 
         return view('schedule.board', compact('running', 'next', 'upcoming', 'logoUrl'));
-    }
-
-    /** @return Builder<EventSchedule> */
-    private function roomSchedules(): Builder
-    {
-        return EventSchedule::query()
-            ->with('channels')
-            ->whereHas('channels', fn (Builder $query) => $query->rooms())
-            ->orderBy('starts_at')
-            ->orderBy('id');
     }
 }

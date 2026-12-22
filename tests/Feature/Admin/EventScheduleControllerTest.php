@@ -52,6 +52,42 @@ test('admin can create event schedule', function () {
     expect($schedule->channels->first()->id)->toBe($this->channel->id);
 });
 
+test('the form sends the date as dd/mm/yyyy and the time separately', function () {
+    $this->post(route('admin.event-schedules.store'), [
+        'title' => 'Seminar Dua Hari',
+        'starts_at_date' => '01/02/2027',
+        'starts_at_time' => '13:30',
+        'ends_at_date' => '02/02/2027',
+        'ends_at_time' => '09:00',
+        'channel_ids' => [$this->channel->id],
+    ])->assertSessionHasNoErrors();
+
+    expect(EventSchedule::query()->sole())
+        ->starts_at->format('Y-m-d H:i')->toBe('2027-02-01 13:30')
+        ->ends_at->format('Y-m-d H:i')->toBe('2027-02-02 09:00');
+});
+
+test('an invalid date or time is refused', function (array $override, string $field) {
+    $this->post(route('admin.event-schedules.store'), [
+        'title' => 'Seminar',
+        'starts_at_date' => '01/02/2027',
+        'starts_at_time' => '13:30',
+        'ends_at_date' => '01/02/2027',
+        'ends_at_time' => '15:00',
+        'channel_ids' => [$this->channel->id],
+        ...$override,
+    ])->assertSessionHasErrors($field);
+
+    expect(EventSchedule::query()->count())->toBe(0);
+})->with([
+    'no date' => [['starts_at_date' => ''], 'starts_at'],
+    'no time' => [['ends_at_time' => ''], 'ends_at'],
+    'date that does not exist' => [['starts_at_date' => '31/02/2027'], 'starts_at'],
+    'time that does not exist' => [['starts_at_time' => '25:00'], 'starts_at'],
+    'date is an array' => [['starts_at_date' => ['01/02/2027']], 'starts_at'],
+    'end before start' => [['ends_at_time' => '13:00'], 'ends_at'],
+]);
+
 test('title is required when creating schedule', function () {
     $this->post(route('admin.event-schedules.store'), [
         'title' => '',
@@ -86,7 +122,9 @@ test('admin can edit an event schedule', function () {
     $this->withoutVite()->get(route('admin.event-schedules.edit', $schedule))
         ->assertOk()
         ->assertViewIs('admin.event-schedules.form')
-        ->assertViewHas('eventSchedule', $schedule);
+        ->assertViewHas('eventSchedule', $schedule)
+        ->assertSee('value="'.$schedule->starts_at->format('d/m/Y').'"', false)
+        ->assertSee('value="'.$schedule->ends_at->format('H:i').'"', false);
 });
 
 test('admin can update an event schedule', function () {

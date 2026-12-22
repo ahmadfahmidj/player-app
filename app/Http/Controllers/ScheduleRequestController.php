@@ -15,7 +15,12 @@ class ScheduleRequestController extends Controller
     {
         $rooms = Channel::query()->rooms()->orderBy('name')->get();
 
-        return view('schedule.request', compact('rooms'));
+        $bookings = EventSchedule::query()->inRooms()
+            ->where('status', '!=', EventScheduleStatus::Rejected)
+            ->where('ends_at', '>', now())
+            ->get();
+
+        return view('schedule.request', compact('rooms', 'bookings'));
     }
 
     public function store(ScheduleRequestRequest $request): RedirectResponse

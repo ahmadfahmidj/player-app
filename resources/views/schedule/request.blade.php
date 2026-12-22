@@ -7,11 +7,15 @@
     <title>Ajukan Jadwal Ruang Rapat</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    @vite(['resources/css/app.css'])
+    @vite(['resources/css/app.css', 'resources/js/schedule-request.js'])
 </head>
 
 @php
-    $inputClass = 'w-full rounded-lg border border-slate-400 bg-white px-3 py-2.5 text-base text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200';
+    $inputClass = 'w-full rounded border border-gray-400 bg-white px-3 py-2.5 text-base text-gray-900 shadow-inner placeholder:text-gray-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200';
+    $labelClass = 'mb-1 block text-sm font-bold text-gray-700';
+    $errorClass = 'text-sm font-medium text-red-700';
+    $panelClass = 'overflow-hidden rounded border border-gray-400 bg-gray-100 shadow-md';
+    $panelTitleClass = 'flex items-center gap-2 border-b border-gray-400 bg-gray-200 h-11 px-4 text-xs font-bold uppercase tracking-widest text-gray-800';
     $textFields = [
         'organizer' => ['label' => 'Unit pengguna', 'placeholder' => 'Contoh: Bagian Umum', 'maxlength' => 200],
         'title' => ['label' => 'Keperluan', 'placeholder' => 'Contoh: Rapat Koordinasi', 'maxlength' => 200],
@@ -20,84 +24,123 @@
     ];
 @endphp
 
-<body class="min-h-screen bg-blue-50 text-slate-800" style="font-family: 'Outfit', sans-serif">
-    <header class="bg-blue-900 text-white">
-        <div class="mx-auto flex max-w-2xl items-center justify-between gap-4 px-4 py-4">
-            <div>
-                <p class="text-sm text-blue-100">RSUD Kabupaten Temanggung</p>
-                <h1 class="text-xl font-bold">Ajukan Jadwal Ruang Rapat</h1>
+<body class="min-h-screen bg-gray-200 text-gray-800 antialiased selection:bg-orange-500/30" style="font-family: 'Outfit', sans-serif">
+    <header class="sticky top-0 z-10 border-b border-gray-400 bg-[#f0f0f0] shadow-sm">
+        <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5">
+            <div class="flex min-w-0 items-center gap-3">
+                <img src="{{ asset('favicon.svg') }}" class="size-9 shrink-0" alt="">
+                <div class="min-w-0">
+                    <h1 class="text-lg font-bold leading-tight">Ajukan Jadwal Ruang Rapat</h1>
+                    <p class="text-sm text-gray-600">RSUD Kabupaten Temanggung</p>
+                </div>
             </div>
-            <a href="{{ route('schedule') }}" class="shrink-0 rounded-full border border-blue-300 px-4 py-2 text-sm font-semibold hover:bg-blue-800">Lihat jadwal</a>
+            <a href="{{ route('schedule') }}" class="shrink-0 rounded border border-gray-400 bg-gray-200 px-4 py-2 text-sm font-semibold shadow-sm transition-colors hover:bg-gray-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Lihat jadwal</a>
         </div>
     </header>
 
-    <main class="mx-auto max-w-2xl space-y-4 px-4 py-6">
+    <main class="mx-auto max-w-6xl space-y-4 px-4 py-6">
         @if (session('submitted'))
-            <div role="status" class="rounded-xl border border-green-600 bg-green-50 p-4 text-green-900">
+            <div role="status" class="rounded border border-green-500 bg-green-100 px-4 py-3 text-green-900">
                 <p class="font-bold">Pengajuan terkirim.</p>
                 <p>Statusnya "Menunggu" sampai admin menyetujui. Admin akan menghubungi Anda lewat WhatsApp.</p>
             </div>
         @endif
 
         @if ($rooms->isEmpty())
-            <div class="rounded-xl border border-slate-300 bg-white p-6 text-center">
+            <div class="rounded border border-gray-400 bg-gray-100 p-6 text-center shadow-md">
                 Belum ada ruang yang bisa diajukan. Silakan hubungi admin.
             </div>
         @else
-            <form action="{{ route('schedule.requests.store') }}" method="POST" class="space-y-5 rounded-xl border border-slate-300 bg-white p-5 md:p-6">
-                @csrf
+            <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+                <form action="{{ route('schedule.requests.store') }}" method="POST" class="{{ $panelClass }} lg:col-span-7">
+                    @csrf
 
-                <div>
-                    <label for="channel_id" class="mb-1 block font-semibold">Ruang</label>
-                    <select id="channel_id" name="channel_id" required class="{{ $inputClass }}">
-                        <option value="">Pilih ruang</option>
-                        @foreach ($rooms as $room)
-                            <option value="{{ $room->id }}" @selected(old('channel_id') == $room->id)>{{ $room->name }}</option>
+                    <h2 class="{{ $panelTitleClass }}">
+                        <svg class="size-4 text-orange-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7h6M9 11h6M9 15h3M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" /></svg>
+                        Data pengajuan
+                    </h2>
+
+                    <div class="space-y-5 p-4 md:p-6">
+                        <div>
+                            <label for="channel_id" class="{{ $labelClass }}">Ruang</label>
+                            <select id="channel_id" name="channel_id" required class="{{ $inputClass }}">
+                                <option value="">Pilih ruang</option>
+                                @foreach ($rooms as $room)
+                                    <option value="{{ $room->id }}" @selected(old('channel_id') == $room->id)>{{ $room->name }}</option>
+                                @endforeach
+                            </select>
+                            @error('channel_id')
+                                <p class="mt-1 {{ $errorClass }}">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
+                            <div class="col-span-2 md:col-span-1">
+                                <label for="date" class="{{ $labelClass }}">Tanggal</label>
+                                <x-picker-field type="date" name="date" label="Tanggal" locale="id" :value="old('date')" :min="today()->format('Y-m-d')" required class="{{ $inputClass }}" />
+                            </div>
+                            <div>
+                                <label for="start_time" class="{{ $labelClass }}">Jam mulai</label>
+                                <x-picker-field type="time" name="start_time" label="Jam mulai" locale="id" :value="old('start_time')" date="date" required class="{{ $inputClass }}" />
+                            </div>
+                            <div>
+                                <label for="end_time" class="{{ $labelClass }}">Jam selesai</label>
+                                <x-picker-field type="time" name="end_time" label="Jam selesai" locale="id" :value="old('end_time')" date="date" after="start_time" required class="{{ $inputClass }}" />
+                            </div>
+                            @foreach (['date', 'start_time', 'end_time'] as $field)
+                                @error($field)
+                                    <p class="col-span-full {{ $errorClass }}">{{ $message }}</p>
+                                @enderror
+                            @endforeach
+                        </div>
+
+                        @foreach ($textFields as $name => $field)
+                            <div>
+                                <label for="{{ $name }}" class="{{ $labelClass }}">{{ $field['label'] }}</label>
+                                <input id="{{ $name }}" type="{{ $name === 'requester_phone' ? 'tel' : 'text' }}" name="{{ $name }}" value="{{ old($name) }}"
+                                    placeholder="{{ $field['placeholder'] }}" maxlength="{{ $field['maxlength'] }}" required class="{{ $inputClass }}">
+                                @if ($name === 'requester_phone')
+                                    <p class="mt-1 text-sm text-gray-600">Hanya dilihat admin, untuk mengabari hasil pengajuan.</p>
+                                @endif
+                                @error($name)
+                                    <p class="mt-1 {{ $errorClass }}">{{ $message }}</p>
+                                @enderror
+                            </div>
                         @endforeach
-                    </select>
-                    @error('channel_id')
-                        <p class="mt-1 text-sm font-medium text-red-700">{{ $message }}</p>
-                    @enderror
-                </div>
 
-                <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
-                    <div class="col-span-2 md:col-span-1">
-                        <label for="date" class="mb-1 block font-semibold">Tanggal</label>
-                        <input id="date" type="date" name="date" value="{{ old('date') }}" min="{{ today()->format('Y-m-d') }}" required class="{{ $inputClass }}">
+                        <button type="submit" class="w-full cursor-pointer rounded bg-orange-700 px-6 py-3 text-base font-bold text-white shadow transition-colors hover:bg-orange-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-orange-300">
+                            Kirim pengajuan
+                        </button>
                     </div>
-                    <div>
-                        <label for="start_time" class="mb-1 block font-semibold">Jam mulai</label>
-                        <input id="start_time" type="time" name="start_time" value="{{ old('start_time') }}" required class="{{ $inputClass }}">
-                    </div>
-                    <div>
-                        <label for="end_time" class="mb-1 block font-semibold">Jam selesai</label>
-                        <input id="end_time" type="time" name="end_time" value="{{ old('end_time') }}" required class="{{ $inputClass }}">
-                    </div>
-                    @foreach (['date', 'start_time', 'end_time'] as $field)
-                        @error($field)
-                            <p class="col-span-full text-sm font-medium text-red-700">{{ $message }}</p>
-                        @enderror
-                    @endforeach
-                </div>
+                </form>
 
-                @foreach ($textFields as $name => $field)
-                    <div>
-                        <label for="{{ $name }}" class="mb-1 block font-semibold">{{ $field['label'] }}</label>
-                        <input id="{{ $name }}" type="{{ $name === 'requester_phone' ? 'tel' : 'text' }}" name="{{ $name }}" value="{{ old($name) }}"
-                            placeholder="{{ $field['placeholder'] }}" maxlength="{{ $field['maxlength'] }}" required class="{{ $inputClass }}">
-                        @if ($name === 'requester_phone')
-                            <p class="mt-1 text-sm text-slate-600">Hanya dilihat admin, untuk mengabari hasil pengajuan.</p>
-                        @endif
-                        @error($name)
-                            <p class="mt-1 text-sm font-medium text-red-700">{{ $message }}</p>
-                        @enderror
+                <section aria-labelledby="bookings-title" class="{{ $panelClass }} lg:sticky lg:top-20 lg:col-span-5">
+                    <div class="{{ $panelTitleClass }}">
+                        <svg class="size-4 text-orange-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /></svg>
+                        <h2 id="bookings-title">Jadwal terisi</h2>
+                        <span id="bookings-room" class="ml-auto truncate rounded border border-gray-300 bg-gray-50 px-2 py-0.5 text-xs font-semibold normal-case tracking-normal text-gray-600">Semua ruang</span>
                     </div>
-                @endforeach
+                    <ul id="bookings" class="divide-y divide-gray-200 bg-white lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto">
+                        @foreach ($bookings as $booking)
+                            @php
+                                $isPending = $booking->status === \App\Support\EventScheduleStatus::Pending;
+                            @endphp
+                            <li data-rooms="{{ $booking->channels->pluck('id')->implode(' ') }}" @class(['border-l-4 px-4 py-3', 'border-l-yellow-400' => $isPending, 'border-l-green-600' => ! $isPending])>
+                                <div class="flex items-start justify-between gap-3">
+                                    <p class="font-bold">{{ $booking->starts_at->locale('id')->translatedFormat('l, d M Y') }}</p>
+                                    <span @class(['shrink-0 rounded border px-2 py-0.5 text-xs font-bold', 'border-yellow-400 bg-yellow-100 text-yellow-800' => $isPending, 'border-green-300 bg-green-100 text-green-800' => ! $isPending])>{{ $isPending ? 'Menunggu' : 'Terjadwal' }}</span>
+                                </div>
+                                <p class="font-semibold tabular-nums">{{ $booking->timeRange() }}, {{ $booking->roomNames() }}</p>
+                                <p class="text-sm text-gray-600">{{ $booking->title }}{{ $booking->organizer ? " ({$booking->organizer})" : '' }}</p>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <p id="bookings-empty" role="status" @class(['bg-white px-4 py-8 text-center text-gray-600', 'hidden' => $bookings->isNotEmpty()])>Belum ada jadwal terisi.</p>
+                    <p class="border-t border-gray-400 bg-gray-200 px-4 py-2 text-sm text-gray-600">Pilih waktu di luar jadwal ini agar tidak bentrok.</p>
+                </section>
+            </div>
 
-                <button type="submit" class="w-full rounded-lg bg-blue-800 px-6 py-3 text-base font-bold text-white hover:bg-blue-900 focus:outline-none focus:ring-4 focus:ring-blue-200">
-                    Kirim pengajuan
-                </button>
-            </form>
+            <x-picker-dialogs accent="orange" locale="id" />
         @endif
     </main>
 </body>
