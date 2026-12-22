@@ -28,6 +28,22 @@ test('the request form lists only rooms', function () {
         ->assertDontSee('TV Lobi Utama');
 });
 
+test('the request form lists the booked times without exposing the requester', function () {
+    $pending = EventSchedule::factory()->pending()->upcomingIn(120)->create(['title' => 'Belum Disetujui', 'requester_name' => 'Siti Aminah']);
+    $running = EventSchedule::factory()->currentlyRunning()->create(['title' => 'Sedang Berjalan']);
+    $past = EventSchedule::factory()->past()->create();
+    $rejected = EventSchedule::factory()->upcomingIn(60)->create(['status' => EventScheduleStatus::Rejected]);
+    collect([$pending, $running, $past, $rejected])->each(fn (EventSchedule $schedule) => $schedule->channels()->attach($this->room));
+    EventSchedule::factory()->upcomingIn(60)->create()->channels()->attach(Channel::factory()->create());
+
+    $response = $this->withoutVite()->get(route('schedule.requests.create'))
+        ->assertSeeInOrder(['data-rooms="'.$this->room->id.'"', 'Sedang Berjalan', 'Belum Disetujui'], false)
+        ->assertDontSee('Siti Aminah')
+        ->assertDontSee($pending->requester_phone);
+
+    expect($response->viewData('bookings')->modelKeys())->toBe([$running->id, $pending->id]);
+});
+
 test('a guest can request a schedule', function () {
     $this->post(route('schedule.requests.store'), $this->payload)
         ->assertRedirect(route('schedule.requests.create'))

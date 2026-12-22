@@ -94,3 +94,31 @@ test('every upcoming event is in the one scrolling list', function () {
 
     expect(substr_count($response->getContent(), '<tbody'))->toBe(1);
 });
+
+test('a room in use shows its start, end and photo, without switch buttons when it is the only one', function () {
+    $this->room->update(['photo_path' => 'rooms/601.jpg']);
+    $schedule = EventSchedule::factory()->currentlyRunning()->create();
+    $schedule->channels()->attach($this->room);
+
+    $this->get('/')
+        ->assertSee('data-start="'.$schedule->starts_at->timestamp.'" data-end="'.$schedule->ends_at->timestamp.'"', false)
+        ->assertSee('storage/rooms/601.jpg')
+        ->assertSeeInOrder(['08.30', '10.30'])
+        ->assertDontSee('aria-label="Ruang selanjutnya"', false);
+});
+
+test('several rooms in use can be switched between', function () {
+    EventSchedule::factory()->count(2)->currentlyRunning()->create()
+        ->each(fn (EventSchedule $schedule) => $schedule->channels()->attach($this->room));
+
+    $this->get('/')
+        ->assertSee('aria-label="Ruang selanjutnya"', false)
+        ->assertSeeInOrder(['1 dari 2', '2 dari 2']);
+});
+
+test('the next event has a countdown to its start', function () {
+    $schedule = EventSchedule::factory()->upcomingIn(45)->create();
+    $schedule->channels()->attach($this->room);
+
+    $this->get('/')->assertSee('class="countdown" data-start="'.$schedule->starts_at->timestamp.'"', false);
+});
