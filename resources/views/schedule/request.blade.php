@@ -63,15 +63,15 @@
                 <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
                     <div class="col-span-2 md:col-span-1">
                         <label for="date" class="mb-1 block font-semibold">Tanggal</label>
-                        <input id="date" type="date" name="date" value="{{ old('date') }}" min="{{ today()->format('Y-m-d') }}" required class="{{ $inputClass }}">
+                        <x-picker-field type="date" name="date" label="Tanggal" locale="id" :value="old('date')" :min="today()->format('Y-m-d')" required class="{{ $inputClass }}" />
                     </div>
                     <div>
                         <label for="start_time" class="mb-1 block font-semibold">Jam mulai</label>
-                        <input id="start_time" type="time" name="start_time" value="{{ old('start_time') }}" required class="{{ $inputClass }}">
+                        <x-picker-field type="time" name="start_time" label="Jam mulai" locale="id" :value="old('start_time')" date="date" required class="{{ $inputClass }}" />
                     </div>
                     <div>
                         <label for="end_time" class="mb-1 block font-semibold">Jam selesai</label>
-                        <input id="end_time" type="time" name="end_time" value="{{ old('end_time') }}" required class="{{ $inputClass }}">
+                        <x-picker-field type="time" name="end_time" label="Jam selesai" locale="id" :value="old('end_time')" date="date" after="start_time" required class="{{ $inputClass }}" />
                     </div>
                     @foreach (['date', 'start_time', 'end_time'] as $field)
                         @error($field)
@@ -98,6 +98,8 @@
                     Kirim pengajuan
                 </button>
             </form>
+
+            <x-picker-dialogs locale="id" />
         @endif
     </main>
 </body>

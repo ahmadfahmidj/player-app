@@ -76,22 +76,34 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">
+                        <label for="starts_at_date" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">
                             {{ __('Start Date & Time') }} <span class="text-red-500">*</span>
                         </label>
-                        <input type="datetime-local" name="starts_at"
-                            value="{{ old('starts_at', isset($eventSchedule) ? $eventSchedule->starts_at->format('Y-m-d\TH:i') : '') }}"
-                            class="w-full border border-gray-300 bg-white rounded px-3 py-2 text-sm focus:outline-none focus:border-orange-400 shadow-inner"
-                            required>
+                        <div class="grid grid-cols-[1fr_7rem] gap-2">
+                            <x-picker-field type="date" name="starts_at_date" :label="__('Start date')"
+                                :value="old('starts_at_date', isset($eventSchedule) ? $eventSchedule->starts_at->format('d/m/Y') : '')"
+                                required
+                                class="w-full border border-gray-300 bg-white rounded px-3 py-2 text-sm focus:outline-none focus:border-orange-400 shadow-inner" />
+                            <x-picker-field type="time" name="starts_at_time" :label="__('Start time')"
+                                :value="old('starts_at_time', isset($eventSchedule) ? $eventSchedule->starts_at->format('H:i') : '')"
+                                date="starts_at_date" required
+                                class="w-full border border-gray-300 bg-white rounded px-3 py-2 text-sm focus:outline-none focus:border-orange-400 shadow-inner" />
+                        </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">
+                        <label for="ends_at_date" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">
                             {{ __('End Date & Time') }} <span class="text-red-500">*</span>
                         </label>
-                        <input type="datetime-local" name="ends_at"
-                            value="{{ old('ends_at', isset($eventSchedule) ? $eventSchedule->ends_at->format('Y-m-d\TH:i') : '') }}"
-                            class="w-full border border-gray-300 bg-white rounded px-3 py-2 text-sm focus:outline-none focus:border-orange-400 shadow-inner"
-                            required>
+                        <div class="grid grid-cols-[1fr_7rem] gap-2">
+                            <x-picker-field type="date" name="ends_at_date" :label="__('End date')"
+                                :value="old('ends_at_date', isset($eventSchedule) ? $eventSchedule->ends_at->format('d/m/Y') : '')"
+                                after="starts_at_date" required
+                                class="w-full border border-gray-300 bg-white rounded px-3 py-2 text-sm focus:outline-none focus:border-orange-400 shadow-inner" />
+                            <x-picker-field type="time" name="ends_at_time" :label="__('End time')"
+                                :value="old('ends_at_time', isset($eventSchedule) ? $eventSchedule->ends_at->format('H:i') : '')"
+                                date="ends_at_date" after="starts_at_time" required
+                                class="w-full border border-gray-300 bg-white rounded px-3 py-2 text-sm focus:outline-none focus:border-orange-400 shadow-inner" />
+                        </div>
                     </div>
                 </div>
 
@@ -128,6 +140,8 @@
                 </div>
 
             </form>
+
+            <x-picker-dialogs accent="orange" />
         </div>
 
     </div>

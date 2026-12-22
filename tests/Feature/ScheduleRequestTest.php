@@ -44,6 +44,21 @@ test('a guest can request a schedule', function () {
         ->and($schedule->channels->modelKeys())->toBe([$this->room->id]);
 });
 
+test('the date can be entered as dd/mm/yyyy', function (string $input) {
+    $this->post(route('schedule.requests.store'), [...$this->payload, 'date' => $input])->assertSessionHasNoErrors();
+
+    expect(EventSchedule::query()->sole()->starts_at->format('Y-m-d H:i'))->toBe('2027-02-01 09:00');
+})->with(['01/02/2027', '1/2/2027']);
+
+test('the form keeps the dd/mm/yyyy date after a validation error', function () {
+    $this->withoutVite()
+        ->from(route('schedule.requests.create'))
+        ->followingRedirects()
+        ->post(route('schedule.requests.store'), [...$this->payload, 'date' => '01/02/2027', 'title' => ''])
+        ->assertSee('value="01/02/2027"', false)
+        ->assertSee('value="09:00"', false);
+});
+
 test('a guest cannot approve their own request', function () {
     $this->post(route('schedule.requests.store'), [...$this->payload, 'status' => 'approved']);
 
@@ -66,6 +81,10 @@ test('invalid requests are refused', function (array $override, string $field) {
     'landline' => [['requester_phone' => '0293491119'], 'requester_phone'],
     'phone is an array' => [['requester_phone' => ['0812']], 'requester_phone'],
     'date in the past' => [['date' => '2026-12-21'], 'date'],
+    'date in the past as dd/mm/yyyy' => [['date' => '21/12/2026'], 'date'],
+    'date that does not exist' => [['date' => '31/02/2027'], 'date'],
+    'date as mm/dd/yyyy' => [['date' => '12/23/2026'], 'date'],
+    'date is an array' => [['date' => ['23/12/2026']], 'date'],
     'start time already passed' => [['date' => '2026-12-22', 'start_time' => '08:00'], 'start_time'],
     'end before start' => [['end_time' => '08:00'], 'end_time'],
     'unknown room' => [['channel_id' => 999], 'channel_id'],

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\EventSchedule;
+use App\Support\DateInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -25,6 +26,10 @@ class ScheduleRequestRequest extends FormRequest
         if (is_string($phone)) {
             $digits = preg_replace('/[\s().+-]/', '', $phone);
             $this->merge(['requester_phone' => preg_replace('/^(?:0|(?=8))/', '62', $digits)]);
+        }
+
+        if ($this->has('date')) {
+            $this->merge(['date' => DateInput::toIso($this->input('date'))]);
         }
     }
 
