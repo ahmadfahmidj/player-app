@@ -140,7 +140,7 @@
         .footer .icon { margin-right: 1rem; }
         .footer-motto { margin-left: auto; padding-left: 1.5rem; font-style: italic; font-weight: 600; white-space: nowrap; }
 
-        /* Phones: every schedule is listed as a card, without paging. */
+        /* Phones: every schedule is listed as a card, without auto-scroll. */
         @media (max-width: 899px) {
             thead { display: none; }
             table, tbody, tr, td { display: block; }
@@ -159,8 +159,8 @@
             .header { display: flex; align-items: stretch; height: 7.5rem; flex-shrink: 0; }
             .brand { flex: 1; padding: 0 2rem; }
             .brand img { height: 5.5rem; max-width: 12rem; margin-right: 1.5rem; }
-            .brand-name { font-size: 2rem; }
-            .brand-motto { font-size: 1.4rem; }
+            .brand-name { font-size: 1.8rem; white-space: nowrap; }
+            .brand-motto { font-size: 1.2rem; line-height: 1.25; }
             .header-title { font-size: 2rem; padding: 0 3.5rem; border-radius: 0 0 3rem 3rem; }
             .header-title .icon { font-size: 3rem; margin-right: 1.5rem; }
             .header-clock { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -192,11 +192,20 @@
             .slot-line .icon { width: 1.25em; height: 1.25em; margin-right: 1.2rem; }
             .slot-empty { font-size: 2rem; }
 
-            /* Room for five rows, so the layout does not jump when a page has fewer. */
+            /* Room for five rows, so the layout does not jump when there are fewer. */
             .schedule-panel { flex-shrink: 0; height: 24.8rem; }
-            table { table-layout: fixed; }
-            tbody { display: none; }
-            tbody.is-active { display: table-row-group; }
+            /* The header stays put while the body, five rows high, scrolls. */
+            table, thead, tbody { display: block; }
+            tr { display: table; width: 100%; table-layout: fixed; }
+            tbody { height: 16rem; overflow-y: auto; scrollbar-width: none; }
+            tbody::-webkit-scrollbar { display: none; }
+            th:nth-child(1), td:nth-child(1) { width: 13%; }
+            th:nth-child(2), td:nth-child(2) { width: 8%; }
+            th:nth-child(3), td:nth-child(3) { width: 18%; }
+            th:nth-child(4), td:nth-child(4) { width: 13%; }
+            th:nth-child(5), td:nth-child(5) { width: 16%; }
+            th:nth-child(6), td:nth-child(6) { width: 19%; }
+            th:nth-child(7), td:nth-child(7) { width: 13%; }
             th { font-size: 1.5rem; padding: 0.6rem 1.25rem; }
             td { font-size: 1.55rem; padding: 0 1.25rem; height: 3.2rem; }
             td .badge { font-size: 1.3rem; padding: 0.25rem 1.2rem; }
@@ -229,7 +238,7 @@
             <img src="{{ $logoUrl }}" alt="">
             <div>
                 <div class="brand-name">RSUD Kabupaten Temanggung</div>
-                <div class="brand-motto">Profesional, Cepat, dan Peduli</div>
+                <div class="brand-motto">Kesembuhan dan kepuasan pasien merupakan kebahagiaan kami</div>
             </div>
         </div>
         <h1 class="header-title">
@@ -274,30 +283,28 @@
                 <table>
                     <thead>
                         <tr>
-                            <th style="width: 13%">Tanggal</th>
-                            <th style="width: 8%">Hari</th>
-                            <th style="width: 18%">Ruang</th>
-                            <th style="width: 13%">Waktu</th>
-                            <th style="width: 16%">Pengguna</th>
-                            <th style="width: 19%">Keperluan</th>
-                            <th style="width: 13%">Status</th>
+                            <th>Tanggal</th>
+                            <th>Hari</th>
+                            <th>Ruang</th>
+                            <th>Waktu</th>
+                            <th>Pengguna</th>
+                            <th>Keperluan</th>
+                            <th>Status</th>
                         </tr>
                     </thead>
-                    @foreach ($upcoming->chunk(5) as $page)
-                        <tbody data-rotate="table" class="{{ $loop->first ? 'is-active' : '' }}">
-                            @foreach ($page as $schedule)
-                                <tr>
-                                    <td data-label="Tanggal">{{ $schedule->starts_at->locale('id')->translatedFormat('d M Y') }}</td>
-                                    <td class="cell-day">{{ $schedule->starts_at->locale('id')->translatedFormat('l') }}</td>
-                                    <td data-label="Ruang">{{ $schedule->roomNames() }}</td>
-                                    <td data-label="Waktu">{{ $schedule->timeRange() }}</td>
-                                    <td data-label="Pengguna">{{ $schedule->organizer ?: '-' }}</td>
-                                    <td data-label="Keperluan">{{ $schedule->title }}</td>
-                                    <td>@include('schedule.partials.badge', ['isRunning' => false])</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    @endforeach
+                    <tbody id="schedule-rows">
+                        @foreach ($upcoming as $schedule)
+                            <tr>
+                                <td data-label="Tanggal">{{ $schedule->starts_at->locale('id')->translatedFormat('d M Y') }}</td>
+                                <td class="cell-day">{{ $schedule->starts_at->locale('id')->translatedFormat('l') }}</td>
+                                <td data-label="Ruang">{{ $schedule->roomNames() }}</td>
+                                <td data-label="Waktu">{{ $schedule->timeRange() }}</td>
+                                <td data-label="Pengguna">{{ $schedule->organizer ?: '-' }}</td>
+                                <td data-label="Keperluan">{{ $schedule->title }}</td>
+                                <td>@include('schedule.partials.badge', ['isRunning' => false])</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
                 </table>
             @endif
         </section>
@@ -313,6 +320,8 @@
         (function() {
             var ROTATE_INTERVAL = 8000;
             var REFRESH_INTERVAL = 30000;
+            var SCROLL_PAUSE = 4000;
+            var SCROLL_ROW_DURATION = 2500;
             var DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
             var MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September',
                 'Oktober', 'November', 'Desember'
@@ -338,12 +347,45 @@
             var step = 0;
 
             function showStep() {
-                ['running', 'table'].forEach(function(group) {
-                    var items = board.querySelectorAll('[data-rotate="' + group + '"]');
-                    for (var i = 0; i < items.length; i++) {
-                        items[i].classList.toggle('is-active', i === step % items.length);
+                var items = board.querySelectorAll('[data-rotate="running"]');
+                for (var i = 0; i < items.length; i++) {
+                    items[i].classList.toggle('is-active', i === step % items.length);
+                }
+            }
+
+            // Scroll the schedule from top to bottom, pause, then start again from the top.
+            var scrollPosition = 0;
+            var scrollPausedUntil = Date.now() + SCROLL_PAUSE;
+            var lastFrame = Date.now();
+
+            function pauseScroll() {
+                scrollPausedUntil = Date.now() + SCROLL_PAUSE;
+            }
+
+            function scrollRows() {
+                var now = Date.now();
+                var elapsed = Math.min(now - lastFrame, 100);
+                var rows = document.getElementById('schedule-rows');
+                var distance = rows ? rows.scrollHeight - rows.clientHeight : 0;
+                lastFrame = now;
+
+                // Five rows fit exactly, so ignore a few pixels of rounding.
+                if (distance > 5) {
+                    if (now < scrollPausedUntil) {
+                        scrollPosition = rows.scrollTop;
+                    } else if (scrollPosition >= distance - 1) {
+                        rows.scrollTop = 0;
+                        pauseScroll();
+                    } else {
+                        scrollPosition = Math.min(scrollPosition + rows.rows[0].offsetHeight * elapsed / SCROLL_ROW_DURATION, distance);
+                        rows.scrollTop = scrollPosition;
+                        if (scrollPosition >= distance) {
+                            pauseScroll();
+                        }
                     }
-                });
+                }
+
+                window.requestAnimationFrame(scrollRows);
             }
 
             function refresh() {
@@ -357,14 +399,24 @@
                         currentHtml = fresh.innerHTML;
                         board.innerHTML = currentHtml;
                         showStep();
+
+                        var rows = document.getElementById('schedule-rows');
+                        if (rows) {
+                            rows.scrollTop = scrollPosition;
+                        }
                     }
                 }).catch(function() {
                     // Keep showing the last known schedule while the network is down.
                 });
             }
 
+            // Someone scrolling by hand takes over for a moment.
+            board.addEventListener('wheel', pauseScroll);
+            board.addEventListener('touchmove', pauseScroll);
+
             tick();
             setInterval(tick, 1000);
+            scrollRows();
             setInterval(function() {
                 step++;
                 showStep();

@@ -85,3 +85,12 @@ test('a channel that is not a room has no next event, and unapproved events stay
         ->assertJsonPath('overlay.show', false)
         ->assertJsonPath('overlay.next', null);
 });
+
+test('every upcoming event is in the one scrolling list', function () {
+    $schedules = EventSchedule::factory()->count(8)->sequence(fn ($sequence) => ['title' => "Rapat ke-{$sequence->index}"])->upcomingIn(120)->create();
+    $schedules->each(fn (EventSchedule $schedule) => $schedule->channels()->attach($this->room));
+
+    $response = $this->get('/')->assertSeeInOrder(['id="schedule-rows"', ...$schedules->pluck('title')], false);
+
+    expect(substr_count($response->getContent(), '<tbody'))->toBe(1);
+});
