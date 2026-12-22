@@ -72,6 +72,7 @@ class EventScheduleController extends Controller
 
     public function destroy(EventSchedule $eventSchedule): RedirectResponse
     {
+        $eventSchedule->markNotificationsAsRead();
         $eventSchedule->delete();
 
         return redirect()->route('admin.event-schedules.index')

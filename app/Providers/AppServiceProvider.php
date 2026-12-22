@@ -5,8 +5,10 @@ namespace App\Providers;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View as ViewInstance;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,6 +26,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        View::composer('admin.partials.notification-bell', function (ViewInstance $view): void {
+            $view->with([
+                'notifications' => auth()->user()->notifications()->limit(20)->get(),
+                'unreadCount' => auth()->user()->unreadNotifications()->count(),
+            ]);
+        });
     }
 
     /**

@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\ScheduleRequested;
 use App\Http\Requests\ScheduleRequestRequest;
 use App\Models\Channel;
 use App\Models\EventSchedule;
+use App\Models\User;
+use App\Notifications\NewScheduleRequest;
 use App\Support\EventScheduleStatus;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\View\View;
 
 class ScheduleRequestController extends Controller
@@ -35,6 +39,9 @@ class ScheduleRequestController extends Controller
             'status' => EventScheduleStatus::Pending,
         ]);
         $schedule->channels()->attach($room);
+
+        Notification::send(User::all(), new NewScheduleRequest($schedule));
+        ScheduleRequested::dispatch($schedule);
 
         return redirect()->route('schedule.requests.create')->with('submitted', true);
     }
