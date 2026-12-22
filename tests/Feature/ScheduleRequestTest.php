@@ -1,0 +1,110 @@
+<?php
+
+use App\Models\Channel;
+use App\Models\EventSchedule;
+use App\Support\EventScheduleStatus;
+
+beforeEach(function () {
+    $this->travelTo('2026-12-22 09:00:00');
+    $this->room = Channel::factory()->room()->create(['name' => 'Ruang Rapat 601']);
+    $this->payload = [
+        'channel_id' => $this->room->id,
+        'date' => '2026-12-23',
+        'start_time' => '09:00',
+        'end_time' => '11:00',
+        'organizer' => 'Bagian Umum',
+        'title' => 'Rapat Evaluasi',
+        'requester_name' => 'Budi Santoso',
+        'requester_phone' => '0812-3456-7890',
+    ];
+});
+
+test('the request form lists only rooms', function () {
+    Channel::factory()->create(['name' => 'TV Lobi Utama']);
+
+    $this->withoutVite()->get(route('schedule.requests.create'))
+        ->assertOk()
+        ->assertSee('Ruang Rapat 601')
+        ->assertDontSee('TV Lobi Utama');
+});
+
+test('a guest can request a schedule', function () {
+    $this->post(route('schedule.requests.store'), $this->payload)
+        ->assertRedirect(route('schedule.requests.create'))
+        ->assertSessionHasNoErrors();
+
+    $schedule = EventSchedule::query()->sole();
+
+    expect($schedule->status)->toBe(EventScheduleStatus::Pending)
+        ->and($schedule->title)->toBe('Rapat Evaluasi')
+        ->and($schedule->requester_name)->toBe('Budi Santoso')
+        ->and($schedule->requester_phone)->toBe('6281234567890')
+        ->and($schedule->starts_at->format('Y-m-d H:i'))->toBe('2026-12-23 09:00')
+        ->and($schedule->ends_at->format('Y-m-d H:i'))->toBe('2026-12-23 11:00')
+        ->and($schedule->channels->modelKeys())->toBe([$this->room->id]);
+});
+
+test('a guest cannot approve their own request', function () {
+    $this->post(route('schedule.requests.store'), [...$this->payload, 'status' => 'approved']);
+
+    expect(EventSchedule::query()->sole()->status)->toBe(EventScheduleStatus::Pending);
+});
+
+test('phone numbers are stored in wa.me format', function (string $input) {
+    $this->post(route('schedule.requests.store'), [...$this->payload, 'requester_phone' => $input])->assertSessionHasNoErrors();
+
+    expect(EventSchedule::query()->sole()->requester_phone)->toBe('6281234567890');
+})->with(['081234567890', '+62 812 3456 7890', '6281234567890', '81234567890']);
+
+test('invalid requests are refused', function (array $override, string $field) {
+    $this->post(route('schedule.requests.store'), [...$this->payload, ...$override])->assertSessionHasErrors($field);
+
+    expect(EventSchedule::query()->count())->toBe(0);
+})->with([
+    'no requester name' => [['requester_name' => ''], 'requester_name'],
+    'no phone' => [['requester_phone' => ''], 'requester_phone'],
+    'landline' => [['requester_phone' => '0293491119'], 'requester_phone'],
+    'phone is an array' => [['requester_phone' => ['0812']], 'requester_phone'],
+    'date in the past' => [['date' => '2026-12-21'], 'date'],
+    'start time already passed' => [['date' => '2026-12-22', 'start_time' => '08:00'], 'start_time'],
+    'end before start' => [['end_time' => '08:00'], 'end_time'],
+    'unknown room' => [['channel_id' => 999], 'channel_id'],
+]);
+
+test('a channel that is not a room cannot be requested', function () {
+    $channel = Channel::factory()->create();
+
+    $this->post(route('schedule.requests.store'), [...$this->payload, 'channel_id' => $channel->id])
+        ->assertSessionHasErrors('channel_id');
+});
+
+test('a request that overlaps an approved event in the same room is refused', function (string $start, string $end, bool $isRefused) {
+    EventSchedule::factory()->create(['starts_at' => '2026-12-23 09:00', 'ends_at' => '2026-12-23 11:00'])
+        ->channels()->attach($this->room);
+
+    $response = $this->post(route('schedule.requests.store'), [...$this->payload, 'start_time' => $start, 'end_time' => $end]);
+
+    $isRefused ? $response->assertSessionHasErrors('start_time') : $response->assertSessionHasNoErrors();
+})->with([
+    'same time' => ['09:00', '11:00', true],
+    'overlaps the end' => ['10:59', '12:00', true],
+    'surrounds it' => ['08:00', '12:00', true],
+    'right after' => ['11:00', '12:00', false],
+    'right before' => ['08:00', '09:00', false],
+]);
+
+test('another room or an unapproved event does not block a request', function () {
+    $period = ['starts_at' => '2026-12-23 09:00', 'ends_at' => '2026-12-23 11:00'];
+    EventSchedule::factory()->create($period)->channels()->attach(Channel::factory()->room()->create());
+    EventSchedule::factory()->pending()->create($period)->channels()->attach($this->room);
+
+    $this->post(route('schedule.requests.store'), $this->payload)->assertSessionHasNoErrors();
+});
+
+test('requests are rate limited', function () {
+    foreach (range(1, 10) as $attempt) {
+        $this->post(route('schedule.requests.store'), []);
+    }
+
+    $this->post(route('schedule.requests.store'), $this->payload)->assertTooManyRequests();
+});

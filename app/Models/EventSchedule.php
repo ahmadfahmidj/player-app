@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\EventScheduleStatus;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,19 +13,71 @@ class EventSchedule extends Model
     /** @use HasFactory<\Database\Factories\EventScheduleFactory> */
     use HasFactory;
 
-    protected $fillable = ['title', 'location', 'subtitle', 'time_display', 'organizer', 'starts_at', 'ends_at'];
+    protected $fillable = [
+        'title',
+        'location',
+        'subtitle',
+        'time_display',
+        'organizer',
+        'starts_at',
+        'ends_at',
+        'status',
+        'requester_name',
+        'requester_phone',
+        'rejection_reason',
+        'reviewed_at',
+    ];
+
+    protected $attributes = [
+        'status' => EventScheduleStatus::Approved->value,
+    ];
 
     protected function casts(): array
     {
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'status' => EventScheduleStatus::class,
+            'reviewed_at' => 'datetime',
         ];
     }
 
     public function channels(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
         return $this->belongsToMany(Channel::class);
+    }
+
+    /**
+     * The approved event that already occupies one of the given rooms in this period. Channels that are not a room never conflict.
+     *
+     * @param  array<int, int|string>  $channelIds
+     */
+    public static function findConflict(array $channelIds, CarbonInterface $startsAt, CarbonInterface $endsAt, ?int $ignoreId = null): ?self
+    {
+        return static::query()
+            ->approved()
+            ->where('starts_at', '<', $endsAt)
+            ->where('ends_at', '>', $startsAt)
+            ->whereHas('channels', fn (Builder $query) => $query->rooms()->whereKey($channelIds))
+            ->when($ignoreId, fn (Builder $query) => $query->whereKeyNot($ignoreId))
+            ->orderBy('starts_at')
+            ->first();
+    }
+
+    public function roomNames(): string
+    {
+        return $this->channels->where('is_room', true)->pluck('name')->implode(', ');
+    }
+
+    public function timeRange(): string
+    {
+        return $this->starts_at->format('H.i').' – '.$this->ends_at->format('H.i');
+    }
+
+    /** @param Builder<EventSchedule> $query */
+    public function scopeApproved(Builder $query): void
+    {
+        $query->where('status', EventScheduleStatus::Approved);
     }
 
     /** @param Builder<EventSchedule> $query */

@@ -1,15 +1,7 @@
 <?php
 
-use App\Models\Channel;
-
 test('video.js play button is hidden on the public player', function () {
-    Channel::query()->create([
-        'name' => 'Main Channel',
-        'slug' => 'main',
-        'is_main' => true,
-    ]);
-
-    $response = $this->get('/');
+    $response = $this->get(route('player'));
 
     $response
         ->assertSuccessful()

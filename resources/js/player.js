@@ -182,6 +182,20 @@ function updateOverlay(data) {
     } else {
         overlay.style.display = 'none';
     }
+
+    updateNextEvent(data.show ? data.next : null);
+}
+
+function updateNextEvent(next) {
+    document.getElementById('overlay-stage').classList.toggle('has-next', Boolean(next));
+    document.getElementById('next-event').style.display = next ? 'block' : 'none';
+
+    if (next) {
+        document.getElementById('next-title').textContent = next.title;
+        document.getElementById('next-date').textContent = next.date;
+        document.getElementById('next-time').textContent = next.time;
+        document.getElementById('next-organizer').textContent = next.organizer;
+    }
 }
 
 

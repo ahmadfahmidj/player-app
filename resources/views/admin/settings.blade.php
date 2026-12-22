@@ -236,6 +236,39 @@
             </form>
         </div>
 
+        {{-- WhatsApp Templates --}}
+        <div class="bg-[#f0f0f0] border border-gray-400 rounded shadow-md p-4 mb-4">
+            <h2 class="text-xs font-bold text-gray-700 uppercase tracking-widest mb-4 border-b border-gray-300 pb-2">
+                {{ __('WhatsApp Message Templates') }}
+            </h2>
+            <p class="text-xs text-gray-600 mb-4">
+                {{ __('Used for schedule requests in every room. Available placeholders:') }}
+                <span class="font-mono">{nama} {keperluan} {ruang} {tanggal} {waktu} {alasan}</span>
+            </p>
+
+            <form action="{{ route('admin.settings.whatsapp-templates') }}" method="POST" class="space-y-4">
+                @csrf
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    @foreach (['wa_template_approved' => [__('Approved'), $whatsApp->approvedTemplate], 'wa_template_rejected' => [__('Rejected'), $whatsApp->rejectedTemplate]] as $name => [$label, $template])
+                        <div>
+                            <label for="{{ $name }}" class="block text-[10px] font-bold text-gray-600 uppercase tracking-wider mb-1">{{ $label }}</label>
+                            <textarea id="{{ $name }}" name="{{ $name }}" rows="13" required maxlength="1000"
+                                class="w-full bg-white border border-gray-400 text-gray-800 rounded px-3 py-2 text-sm focus:outline-none focus:border-orange-500 shadow-inner">{{ old($name, $template) }}</textarea>
+                            @error($name)
+                                <p class="mt-1 text-xs text-red-600 font-bold">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endforeach
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit"
+                        class="px-6 py-2 bg-gray-200 hover:bg-gray-300 border border-gray-400 shadow text-gray-800 font-bold active:bg-gray-400 text-xs rounded uppercase tracking-wider transition-all">
+                        {{ __('Save') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+
     </div>
     <script>
         document.getElementById('logo-input').addEventListener('change', function(e) {

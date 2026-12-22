@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\ScheduleRequestRequest;
+use App\Models\Channel;
+use App\Models\EventSchedule;
+use App\Support\EventScheduleStatus;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+
+class ScheduleRequestController extends Controller
+{
+    public function create(): View
+    {
+        $rooms = Channel::query()->rooms()->orderBy('name')->get();
+
+        return view('schedule.request', compact('rooms'));
+    }
+
+    public function store(ScheduleRequestRequest $request): RedirectResponse
+    {
+        $room = Channel::query()->findOrFail($request->integer('channel_id'));
+
+        $schedule = EventSchedule::query()->create([
+            ...$request->safe()->only(['title', 'organizer', 'requester_name', 'requester_phone']),
+            'location' => mb_substr($room->name, 0, 100),
+            'starts_at' => $request->startsAt(),
+            'ends_at' => $request->endsAt(),
+            'status' => EventScheduleStatus::Pending,
+        ]);
+        $schedule->channels()->attach($room);
+
+        return redirect()->route('schedule.requests.create')->with('submitted', true);
+    }
+}

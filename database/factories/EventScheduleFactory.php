@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Support\EventScheduleStatus;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -48,6 +49,15 @@ class EventScheduleFactory extends Factory
         return $this->state(fn () => [
             'starts_at' => now()->subHours(4),
             'ends_at' => now()->subHours(2),
+        ]);
+    }
+
+    public function pending(): static
+    {
+        return $this->state(fn () => [
+            'status' => EventScheduleStatus::Pending,
+            'requester_name' => fake()->name(),
+            'requester_phone' => '6281234567890',
         ]);
     }
 }

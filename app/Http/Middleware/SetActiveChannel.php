@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Models\Channel;
+use App\Models\EventSchedule;
+use App\Support\EventScheduleStatus;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,6 +36,11 @@ class SetActiveChannel
         }
 
         \Illuminate\Support\Facades\View::share('activeChannel', $activeChannel);
+
+        \Illuminate\Support\Facades\View::share(
+            'pendingRequestCount',
+            EventSchedule::query()->where('status', EventScheduleStatus::Pending)->count(),
+        );
 
         $storagePath = storage_path('app');
         $totalBytes = disk_total_space($storagePath);

@@ -23,4 +23,9 @@ class ChannelFactory extends Factory
             'orientation' => 'landscape',
         ];
     }
+
+    public function room(): static
+    {
+        return $this->state(fn () => ['is_room' => true]);
+    }
 }

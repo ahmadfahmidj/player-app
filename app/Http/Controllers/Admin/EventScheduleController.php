@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\EventScheduleRequest;
 use App\Models\Channel;
 use App\Models\EventSchedule;
+use App\Support\EventScheduleStatus;
+use App\Support\WhatsAppMessage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -13,12 +15,18 @@ class EventScheduleController extends Controller
 {
     public function index(): View
     {
-        $schedules = EventSchedule::query()
+        $schedulesByStatus = EventSchedule::query()
             ->with('channels')
             ->orderBy('starts_at')
-            ->get();
+            ->get()
+            ->groupBy(fn (EventSchedule $schedule) => $schedule->status->value);
 
-        return view('admin.event-schedules.index', compact('schedules'));
+        return view('admin.event-schedules.index', [
+            'pendingRequests' => $schedulesByStatus->get(EventScheduleStatus::Pending->value, collect()),
+            'schedules' => $schedulesByStatus->get(EventScheduleStatus::Approved->value, collect()),
+            'rejectedRequests' => $schedulesByStatus->get(EventScheduleStatus::Rejected->value, collect())->sortByDesc('reviewed_at'),
+            'whatsApp' => WhatsAppMessage::fromSettings(),
+        ]);
     }
 
     public function create(): View

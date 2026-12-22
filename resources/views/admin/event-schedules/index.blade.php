@@ -24,6 +24,57 @@
             </div>
         @endif
 
+        @if (session('whatsappUrl'))
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-green-500 text-sm text-gray-800 px-4 py-3 rounded">
+                {{ __('Let the requester know the result.') }}
+                @include('admin.partials.whatsapp-link', ['url' => session('whatsappUrl')])
+            </div>
+        @endif
+
+        @error('rejection_reason')
+            <div class="bg-red-100 border border-red-400 text-red-700 text-sm px-4 py-3 rounded">{{ $message }}</div>
+        @enderror
+
+        @if ($pendingRequests->isNotEmpty())
+            <section class="bg-gray-100 border border-gray-400 rounded shadow-md overflow-hidden">
+                <h2 class="bg-yellow-100 border-b border-gray-400 text-sm font-bold text-gray-800 px-4 py-2">
+                    {{ __('Awaiting approval') }} ({{ $pendingRequests->count() }})
+                </h2>
+                <ul class="divide-y divide-gray-300">
+                    @foreach ($pendingRequests as $schedule)
+                        <li class="flex flex-col lg:flex-row lg:items-center gap-3 px-4 py-3">
+                            <div class="flex-1 min-w-0 text-sm text-gray-700">
+                                <p class="font-bold text-gray-800">{{ $schedule->title }}</p>
+                                <p>{{ $schedule->channels->pluck('name')->implode(', ') }},
+                                    {{ $schedule->starts_at->format('d M Y') }}, {{ $schedule->timeRange() }}</p>
+                                <p>{{ __('Organizer') }}: {{ $schedule->organizer }}</p>
+                                <p>{{ __('Requested by') }}: {{ $schedule->requester_name }} (+{{ $schedule->requester_phone }})</p>
+                            </div>
+                            <div class="flex flex-wrap items-start gap-2">
+                                <form action="{{ route('admin.event-schedules.approve', $schedule) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="bg-green-700 hover:bg-green-800 text-white text-xs font-bold px-4 py-2 rounded shadow transition-colors">{{ __('Approve') }}</button>
+                                </form>
+                                <a href="{{ route('admin.event-schedules.edit', $schedule) }}" class="bg-gray-200 hover:bg-gray-300 border border-gray-400 text-gray-800 text-xs font-bold px-4 py-2 rounded shadow transition-colors">{{ __('Edit') }}</a>
+                                <details>
+                                    <summary class="list-none cursor-pointer bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-4 py-2 rounded shadow transition-colors">{{ __('Reject') }}</summary>
+                                    <form action="{{ route('admin.event-schedules.reject', $schedule) }}" method="POST" class="mt-2 w-64 space-y-2">
+                                        @csrf
+                                        @method('PATCH')
+                                        <label for="rejection-reason-{{ $schedule->id }}" class="block text-xs font-bold text-gray-600">{{ __('Reason for rejection') }}</label>
+                                        <textarea id="rejection-reason-{{ $schedule->id }}" name="rejection_reason" rows="3" required maxlength="500"
+                                            class="w-full border border-gray-400 bg-white rounded px-3 py-2 text-sm focus:outline-none focus:border-orange-400"></textarea>
+                                        <button type="submit" class="bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-4 py-2 rounded shadow transition-colors">{{ __('Reject request') }}</button>
+                                    </form>
+                                </details>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
         <div class="bg-gray-100 border border-gray-400 rounded shadow-md overflow-hidden">
             @if ($schedules->isEmpty())
                 <div class="p-8 text-center text-gray-500">
@@ -62,6 +113,9 @@
                                     <div class="font-bold text-gray-800">{{ $schedule->title }}</div>
                                     @if ($schedule->location)
                                         <div class="text-xs text-gray-500">{{ $schedule->location }}</div>
+                                    @endif
+                                    @if ($schedule->requester_name)
+                                        <div class="text-xs text-gray-500">{{ __('Requested by') }}: {{ $schedule->requester_name }}</div>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 align-middle text-gray-700 text-xs">{{ $schedule->starts_at->format('d M Y H:i') }}
@@ -103,6 +157,9 @@
                                 </td>
                                 <td class="px-4 py-3 align-middle text-center">
                                     <div class="flex items-center justify-center gap-2">
+                                        @if ($whatsAppUrl = $whatsApp->url($schedule))
+                                            @include('admin.partials.whatsapp-link', ['url' => $whatsAppUrl])
+                                        @endif
                                         <a href="{{ route('admin.event-schedules.edit', $schedule) }}"
                                             class="text-gray-500 hover:text-orange-600 transition-colors"
                                             title="{{ __('Edit') }}">
@@ -138,6 +195,28 @@
                 </table>
             @endif
         </div>
+
+        @if ($rejectedRequests->isNotEmpty())
+            <details class="bg-gray-100 border border-gray-400 rounded shadow-md overflow-hidden">
+                <summary class="cursor-pointer text-sm font-bold text-gray-700 px-4 py-2">{{ __('Rejected requests') }} ({{ $rejectedRequests->count() }})</summary>
+                <ul class="divide-y divide-gray-300 border-t border-gray-300">
+                    @foreach ($rejectedRequests as $schedule)
+                        <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm text-gray-700">
+                            <div>
+                                <p class="font-bold text-gray-800">{{ $schedule->title }}</p>
+                                <p>{{ $schedule->channels->pluck('name')->implode(', ') }},
+                                    {{ $schedule->starts_at->format('d M Y') }}, {{ $schedule->timeRange() }}</p>
+                                <p>{{ __('Requested by') }}: {{ $schedule->requester_name }} (+{{ $schedule->requester_phone }})</p>
+                                <p>{{ __('Reason for rejection') }}: {{ $schedule->rejection_reason }}</p>
+                            </div>
+                            @if ($whatsAppUrl = $whatsApp->url($schedule))
+                                @include('admin.partials.whatsapp-link', ['url' => $whatsAppUrl])
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </details>
+        @endif
 
     </div>
 @endsection

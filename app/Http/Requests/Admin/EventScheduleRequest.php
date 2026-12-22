@@ -2,13 +2,29 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\EventSchedule;
+use App\Support\EventScheduleStatus;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Validator;
 
 class EventScheduleRequest extends FormRequest
 {
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Blank inputs arrive as null, but these columns are not nullable.
+     */
+    protected function prepareForValidation(): void
+    {
+        foreach (['location', 'subtitle', 'time_display', 'organizer'] as $field) {
+            if ($this->exists($field) && $this->input($field) === null) {
+                $this->merge([$field => '']);
+            }
+        }
     }
 
     /**
@@ -26,6 +42,38 @@ class EventScheduleRequest extends FormRequest
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'channel_ids' => ['required', 'array', 'min:1'],
             'channel_ids.*' => ['integer', 'exists:channels,id'],
+        ];
+    }
+
+    /**
+     * A room holds one event at a time. A rejected request does not occupy its room, so it is not checked.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $eventSchedule = $this->route('event_schedule');
+
+                if ($validator->errors()->isNotEmpty() || $eventSchedule?->status === EventScheduleStatus::Rejected) {
+                    return;
+                }
+
+                $conflict = EventSchedule::findConflict(
+                    $this->input('channel_ids'),
+                    Carbon::parse($this->input('starts_at')),
+                    Carbon::parse($this->input('ends_at')),
+                    $eventSchedule?->id,
+                );
+
+                if ($conflict) {
+                    $validator->errors()->add('starts_at', __('The room is already used by ":title" at :time.', [
+                        'title' => $conflict->title,
+                        'time' => $conflict->timeRange(),
+                    ]));
+                }
+            },
         ];
     }
 

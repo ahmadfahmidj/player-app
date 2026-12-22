@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\BroadcastState;
 use App\Models\Channel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 
@@ -29,6 +31,8 @@ class ChannelController extends Controller
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:channels,slug|regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
             'orientation' => 'required|integer|in:0,90,180,270',
+            'is_room' => 'sometimes|boolean',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
 
         $slug = ! empty($validated['slug']) ? $validated['slug'] : Str::slug($validated['name']);
@@ -37,6 +41,8 @@ class ChannelController extends Controller
             'name' => $validated['name'],
             'slug' => $slug,
             'is_main' => false,
+            'is_room' => $request->boolean('is_room'),
+            'photo_path' => $request->file('photo')?->store('rooms', 'public'),
             'orientation' => $validated['orientation'],
         ]);
 
@@ -51,14 +57,22 @@ class ChannelController extends Controller
     public function update(Request $request, Channel $channel)
     {
         $validated = $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'is_room' => 'sometimes|boolean',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
             'slug' => 'required|string|max:255|unique:channels,slug,'.$channel->id.'|regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
         ]);
 
-        $channel->update([
-            'slug' => $validated['slug'],
-        ]);
+        $attributes = Arr::except($validated, 'photo');
 
-        return back()->with('success', __('Channel slug updated successfully.'));
+        if ($request->hasFile('photo')) {
+            $this->deletePhoto($channel);
+            $attributes['photo_path'] = $request->file('photo')->store('rooms', 'public');
+        }
+
+        $channel->update($attributes);
+
+        return back()->with('success', __('Channel updated successfully.'));
     }
 
     public function refresh(): \Illuminate\Http\JsonResponse
@@ -76,6 +90,7 @@ class ChannelController extends Controller
             return back()->with('error', __('The main channel cannot be deleted.'));
         }
 
+        $this->deletePhoto($channel);
         $channel->delete();
 
         // Switch back to main channel
@@ -85,5 +100,12 @@ class ChannelController extends Controller
         }
 
         return redirect()->route('admin.dashboard')->with('success', __('Channel deleted successfully.'));
+    }
+
+    private function deletePhoto(Channel $channel): void
+    {
+        if ($channel->photo_path) {
+            Storage::disk('public')->delete($channel->photo_path);
+        }
     }
 }

@@ -8,7 +8,10 @@ use App\Events\RunningTextUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\EventOverlayRequest;
 use App\Http\Requests\Admin\RunningTextRequest;
+use App\Http\Requests\Admin\WhatsAppTemplateRequest;
+use App\Models\Channel;
 use App\Models\Setting;
+use App\Support\WhatsAppMessage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -33,7 +36,10 @@ class SettingsController extends Controller
         $overlayOrganizer = Setting::get($cid, 'overlay_organizer', '');
         $screenOrientation = Setting::get($cid, 'screen_orientation', 'landscape');
 
+        $whatsApp = WhatsAppMessage::fromSettings();
+
         return view('admin.settings', compact(
+            'whatsApp',
             'runningText',
             'logoUrl',
             'overlayShow',
@@ -135,5 +141,16 @@ class SettingsController extends Controller
         EventOverlayUpdated::dispatch($activeChannel->currentOverlay(), $activeChannel->slug);
 
         return redirect()->route('admin.settings')->with('success', __('Event overlay updated.'));
+    }
+
+    public function updateWhatsAppTemplates(WhatsAppTemplateRequest $request): RedirectResponse
+    {
+        $mainChannelId = Channel::query()->where('is_main', true)->firstOrFail()->id;
+
+        foreach ($request->validated() as $key => $template) {
+            Setting::set($mainChannelId, $key, $template);
+        }
+
+        return redirect()->route('admin.settings')->with('success', __('WhatsApp templates updated.'));
     }
 }

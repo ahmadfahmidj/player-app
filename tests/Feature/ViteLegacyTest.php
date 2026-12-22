@@ -27,7 +27,7 @@ it('returns empty html for non-existent entrypoints', function () {
 });
 
 it('includes legacy scripts in the player page response', function () {
-    $response = $this->get('/');
+    $response = $this->get(route('player'));
 
     $response->assertStatus(200);
     $response->assertSee('nomodule', false);

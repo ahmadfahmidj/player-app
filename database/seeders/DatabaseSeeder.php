@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\BroadcastState;
+use App\Models\Channel;
+use App\Models\Setting;
 use App\Models\User;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -9,7 +12,7 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Seed the application's database. Existing data is left as it is, so this can be run again.
      */
     public function run(): void
     {
@@ -21,8 +24,10 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        \App\Models\BroadcastState::firstOrCreate(
-            ['id' => 1],
+        $mainChannel = Channel::query()->where('is_main', true)->firstOrFail();
+
+        BroadcastState::firstOrCreate(
+            ['channel_id' => $mainChannel->id],
             [
                 'current_video_id' => null,
                 'current_position' => 0,
@@ -32,9 +37,12 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        \App\Models\Setting::upsert([
-            ['key' => 'running_text', 'value' => 'Selamat datang di Rumah Sakit', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'logo_path', 'value' => null, 'created_at' => now(), 'updated_at' => now()],
-        ], ['key']);
+        Setting::firstOrCreate(
+            ['channel_id' => $mainChannel->id, 'key' => 'running_text'],
+            ['value' => 'Selamat datang di Rumah Sakit'],
+        );
+        Setting::firstOrCreate(['channel_id' => $mainChannel->id, 'key' => 'logo_path']);
+
+        $this->call(RoomSeeder::class);
     }
 }

@@ -1,16 +1,23 @@
 <?php
 
 use App\Http\Controllers\Admin\EventScheduleController;
+use App\Http\Controllers\Admin\EventScheduleReviewController;
 use App\Http\Controllers\Admin\ImageSlideController;
 use App\Http\Controllers\Admin\PlaybackController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\VideoController;
 use App\Http\Controllers\PlayerController;
+use App\Http\Controllers\ScheduleBoardController;
+use App\Http\Controllers\ScheduleRequestController;
 use Illuminate\Support\Facades\Route;
 
-// Public player page (primary route)
-Route::get('/', [PlayerController::class, 'index'])->name('player');
-Route::get('/player', fn () => redirect()->route('player'));
+// Public meeting room board (primary route)
+Route::get('/', ScheduleBoardController::class)->name('schedule');
+Route::get('/jadwal/ajukan', [ScheduleRequestController::class, 'create'])->name('schedule.requests.create');
+Route::post('/jadwal/ajukan', [ScheduleRequestController::class, 'store'])->middleware('throttle:10,1')->name('schedule.requests.store');
+
+// Public player page of the main channel
+Route::get('/player', [PlayerController::class, 'index'])->name('player');
 
 // Admin routes (auth required)
 Route::middleware(['auth', \App\Http\Middleware\SetActiveChannel::class])->prefix('admin')->name('admin.')->group(function () {
@@ -39,6 +46,8 @@ Route::middleware(['auth', \App\Http\Middleware\SetActiveChannel::class])->prefi
     Route::post('/playback/loop', [PlaybackController::class, 'loop'])->name('playback.loop');
 
     // Event Schedules
+    Route::patch('/event-schedules/{eventSchedule}/approve', [EventScheduleReviewController::class, 'approve'])->name('event-schedules.approve');
+    Route::patch('/event-schedules/{eventSchedule}/reject', [EventScheduleReviewController::class, 'reject'])->name('event-schedules.reject');
     Route::resource('/event-schedules', EventScheduleController::class)
         ->except(['show'])
         ->names('event-schedules');
@@ -57,6 +66,7 @@ Route::middleware(['auth', \App\Http\Middleware\SetActiveChannel::class])->prefi
     Route::delete('/settings/logo', [SettingsController::class, 'destroyLogo'])->name('settings.logo.destroy');
     Route::post('/settings/event-overlay', [SettingsController::class, 'updateEventOverlay'])->name('settings.event-overlay');
     Route::post('/settings/screen-orientation', [SettingsController::class, 'updateScreenOrientation'])->name('settings.screen-orientation');
+    Route::post('/settings/whatsapp-templates', [SettingsController::class, 'updateWhatsAppTemplates'])->name('settings.whatsapp-templates');
 });
 
 // Public sub-channels

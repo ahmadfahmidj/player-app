@@ -92,7 +92,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
                                     </path>
-                                </svg> {{ __('Slug') }}</button>
+                                </svg> {{ __('Edit') }}</button>
                         @endif
                         @if (isset($activeChannel) && !$activeChannel->is_main)
                             <form action="{{ route('admin.channels.destroy', $activeChannel) }}" method="POST"
@@ -191,7 +191,12 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
-                    {{ __('Event Schedules') }}</a>
+                    {{ __('Event Schedules') }}
+                    @if ($pendingRequestCount ?? 0)
+                        <span class="ml-auto bg-red-600 text-white text-[10px] font-bold leading-none rounded-full px-1.5 py-1"
+                            title="{{ __('Awaiting approval') }}">{{ $pendingRequestCount }}</span>
+                    @endif
+                </a>
                 <a href="{{ route('admin.settings') }}"
                     class="text-xs text-gray-800 cursor-pointer hover:bg-gray-300 px-2 py-1.5 rounded flex items-center gap-1.5 {{ request()->routeIs('admin.settings') ? 'bg-gray-300 font-bold' : '' }}">
                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -249,6 +254,16 @@
                 </script>
             @endif
 
+            @if ($errors->hasAny(['name', 'slug', 'photo', 'is_room']))
+                <div class="bg-red-100 border border-red-400 text-red-700 text-sm px-4 py-3 rounded">
+                    @foreach (['name', 'slug', 'photo', 'is_room'] as $field)
+                        @error($field)
+                            <p>{{ $message }}</p>
+                        @enderror
+                    @endforeach
+                </div>
+            @endif
+
             @yield('content')
 
         </main>
@@ -259,19 +274,20 @@
         <div id="editChannelSlugModal"
             class="fixed inset-0 z-50 flex items-center justify-center hidden bg-black/50 backdrop-blur-sm">
             <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
-                <h3 class="text-lg font-bold text-gray-800 mb-4">{{ __('Edit Channel Slug') }}</h3>
-                <p class="text-sm text-gray-600 mb-3">{{ __('Channel:') }}
-                    <strong>{{ $activeChannel->name }}</strong>
-                </p>
-                <form action="{{ route('admin.channels.update', $activeChannel) }}" method="POST">
+                <h3 class="text-lg font-bold text-gray-800 mb-4">{{ __('Edit Channel') }}</h3>
+                <form action="{{ route('admin.channels.update', $activeChannel) }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
                     <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">{{ __('Channel Name') }}</label>
+                        <input type="text" name="name" required maxlength="255" value="{{ $activeChannel->name }}"
+                            class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-orange-500 focus:border-orange-500 mb-3">
                         <label class="block text-sm font-medium text-gray-700 mb-1">{{ __('Slug') }}</label>
                         <input type="text" name="slug" required value="{{ $activeChannel->slug }}"
                             pattern="[a-z0-9]+(-[a-z0-9]+)*"
                             class="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-orange-500 focus:border-orange-500 mb-1">
-                        <p class="text-xs text-gray-500">{{ __('Only lowercase letters, numbers, and hyphens.') }}</p>
+                        <p class="text-xs text-gray-500 mb-3">{{ __('Only lowercase letters, numbers, and hyphens.') }}</p>
+                        @include('admin.partials.room-fields', ['channel' => $activeChannel])
                     </div>
                     <div class="flex justify-end gap-2">
                         <button type="button"
@@ -312,7 +328,7 @@
         class="fixed inset-0 z-50 flex items-center justify-center hidden bg-black/50 backdrop-blur-sm">
         <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
             <h3 class="text-lg font-bold text-gray-800 mb-4">{{ __('Create New Channel') }}</h3>
-            <form action="{{ route('admin.channels.store') }}" method="POST">
+            <form action="{{ route('admin.channels.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 mb-1">{{ __('Channel Name') }}</label>
@@ -330,6 +346,7 @@
                     </p>
 
                     <input type="hidden" name="orientation" value="0">
+                    @include('admin.partials.room-fields', ['channel' => null])
                 </div>
                 <!-- optional: default videos? For now, just generate the channel -->
                 <div class="flex justify-end gap-2">

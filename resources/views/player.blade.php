@@ -187,13 +187,19 @@
         }
 
         /* Event Overlay - TV-optimized (no backdrop-filter) */
-        #event-overlay {
+        #overlay-stage {
             position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            -webkit-transform: translate(-50%, -50%);
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             z-index: 25;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #event-overlay {
             background: rgba(2, 6, 23, 0.92);
             border: 1px solid rgba(255, 255, 255, 0.15);
             border-top: 1px solid rgba(255, 255, 255, 0.3);
@@ -282,6 +288,67 @@
             font-size: 1.5rem;
             font-weight: 700;
         }
+
+        /* The room's next event, beside the main overlay */
+        #next-event {
+            display: none;
+            width: 24%;
+            margin-left: 2%;
+            box-sizing: border-box;
+            background: rgba(2, 6, 23, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-top: 4px solid #38bdf8;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            color: white;
+        }
+
+        .next-event-heading {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #38bdf8;
+            margin-bottom: 1.25rem;
+        }
+
+        .next-event-title {
+            font-size: 1.9rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 1.25rem;
+            overflow-wrap: break-word;
+        }
+
+        .next-event-line {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        #next-organizer {
+            color: #cbd5e1;
+        }
+
+        #overlay-stage.has-next #event-overlay {
+            width: 64%;
+            padding: 2.5rem;
+        }
+
+        #overlay-stage.has-next .overlay-title {
+            font-size: 3.25rem;
+        }
+
+        body.is-portrait #overlay-stage {
+            flex-direction: column;
+        }
+
+        body.is-portrait #overlay-stage.has-next #event-overlay,
+        body.is-portrait #next-event {
+            width: 80%;
+        }
+
+        body.is-portrait #next-event {
+            margin: 1.5rem 0 0;
+        }
     </style>
 </head>
 
@@ -344,37 +411,47 @@
         </div>
 
         {{-- Event Overlay --}}
-        <div id="event-overlay">
-            <h1 id="overlay-location" class="overlay-location">{{ $overlay['location'] }}</h1>
+        <div id="overlay-stage">
+            <div id="event-overlay">
+                <h1 id="overlay-location" class="overlay-location">{{ $overlay['location'] }}</h1>
 
-            <div class="overlay-main-box">
-                <div id="overlay-subtitle" class="overlay-subtitle">{{ $overlay['subtitle'] }}</div>
-                <div id="overlay-title" class="overlay-title">{{ $overlay['title'] }}</div>
+                <div class="overlay-main-box">
+                    <div id="overlay-subtitle" class="overlay-subtitle">{{ $overlay['subtitle'] }}</div>
+                    <div id="overlay-title" class="overlay-title">{{ $overlay['title'] }}</div>
 
-                <div class="overlay-details-grid">
-                    <div class="overlay-detail-card">
-                        <svg class="overlay-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <div class="overlay-detail-content">
-                            <div class="overlay-detail-label">{{ __('Time') }}</div>
-                            <div id="overlay-time" class="overlay-detail-value">{{ $overlay['time'] }}</div>
+                    <div class="overlay-details-grid">
+                        <div class="overlay-detail-card">
+                            <svg class="overlay-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <div class="overlay-detail-content">
+                                <div class="overlay-detail-label">{{ __('Time') }}</div>
+                                <div id="overlay-time" class="overlay-detail-value">{{ $overlay['time'] }}</div>
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="overlay-detail-card">
-                        <svg class="overlay-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                        </svg>
-                        <div class="overlay-detail-content">
-                            <div class="overlay-detail-label">{{ __('Organizer') }}</div>
-                            <div id="overlay-organizer" class="overlay-detail-value text-base whitespace-pre-line">
-                                {{ $overlay['organizer'] }}</div>
+                        <div class="overlay-detail-card">
+                            <svg class="overlay-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                            </svg>
+                            <div class="overlay-detail-content">
+                                <div class="overlay-detail-label">{{ __('Organizer') }}</div>
+                                <div id="overlay-organizer" class="overlay-detail-value text-base whitespace-pre-line">
+                                    {{ $overlay['organizer'] }}</div>
+                            </div>
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <div id="next-event">
+                <div class="next-event-heading">Jadwal Selanjutnya</div>
+                <div id="next-title" class="next-event-title"></div>
+                <div id="next-date" class="next-event-line"></div>
+                <div id="next-time" class="next-event-line"></div>
+                <div id="next-organizer" class="next-event-line"></div>
             </div>
         </div>
 
