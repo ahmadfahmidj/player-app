@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\BroadcastState;
+use App\Models\EventSchedule;
 use App\Models\Setting;
 use App\Models\Video;
 
@@ -115,3 +116,55 @@ test('player state returns correct video for non-main channel', function () {
             'video_title' => 'Lobby Video',
         ]);
 });
+
+test('player state and player page show the active event over the manual overlay', function () {
+    Setting::set($this->channel->id, 'overlay_show', '1');
+    Setting::set($this->channel->id, 'overlay_title', 'Manual Overlay');
+    $schedule = EventSchedule::factory()->currentlyRunning()->create(['title' => 'Running Event']);
+    $schedule->channels()->attach($this->channel);
+
+    $this->getJson(route('api.player.state', ['channel' => 'main']))
+        ->assertOk()
+        ->assertJsonPath('overlay.show', true)
+        ->assertJsonPath('overlay.title', 'Running Event')
+        ->assertJsonPath('overlay.time', $schedule->time_display);
+
+    $this->get(route('player'))
+        ->assertOk()
+        ->assertViewHas('overlay', fn (array $overlay) => $overlay['title'] === 'Running Event');
+});
+
+test('player state shows an event starting within 60 minutes', function () {
+    $schedule = EventSchedule::factory()->upcomingIn(30)->create(['title' => 'Upcoming Event']);
+    $schedule->channels()->attach($this->channel);
+
+    $this->getJson(route('api.player.state', ['channel' => 'main']))
+        ->assertOk()
+        ->assertJsonPath('overlay.show', true)
+        ->assertJsonPath('overlay.title', 'Upcoming Event');
+});
+
+test('player state shows the manual overlay when the channel has no active event', function () {
+    Setting::set($this->channel->id, 'overlay_show', '1');
+    Setting::set($this->channel->id, 'overlay_title', 'Manual Overlay');
+    EventSchedule::factory()->past()->create()->channels()->attach($this->channel);
+    EventSchedule::factory()->currentlyRunning()->create()
+        ->channels()->attach(\App\Models\Channel::factory()->create());
+
+    $this->getJson(route('api.player.state', ['channel' => 'main']))
+        ->assertOk()
+        ->assertJsonPath('overlay.show', true)
+        ->assertJsonPath('overlay.title', 'Manual Overlay');
+});
+
+test('player state hides the manual overlay when it is off or blank', function (string $show, string $title) {
+    Setting::set($this->channel->id, 'overlay_show', $show);
+    Setting::set($this->channel->id, 'overlay_title', $title);
+
+    $this->getJson(route('api.player.state', ['channel' => 'main']))
+        ->assertOk()
+        ->assertJsonPath('overlay.show', false);
+})->with([
+    'switched off' => ['0', 'Manual Overlay'],
+    'switched on but blank' => ['1', ''],
+]);

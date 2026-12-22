@@ -32,14 +32,7 @@ class PlayerController extends Controller
         $logoPath = Setting::get($cid, 'logo_path');
         $logoUrl = $logoPath ? asset('storage/'.$logoPath) : null;
 
-        $overlay = [
-            'show' => Setting::get($cid, 'overlay_show', '0') === '1',
-            'location' => Setting::get($cid, 'overlay_location', ''),
-            'subtitle' => Setting::get($cid, 'overlay_subtitle', ''),
-            'title' => Setting::get($cid, 'overlay_title', ''),
-            'time' => Setting::get($cid, 'overlay_time', ''),
-            'organizer' => Setting::get($cid, 'overlay_organizer', ''),
-        ];
+        $overlay = $channel->currentOverlay();
 
         $screenOrientation = Setting::get($cid, 'screen_orientation', 'landscape');
 

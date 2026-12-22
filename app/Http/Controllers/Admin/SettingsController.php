@@ -132,16 +132,7 @@ class SettingsController extends Controller
             Setting::set($cid, $key, $data[$key] ?? '');
         }
 
-        $overlayData = [
-            'show' => $overlayShow === '1',
-            'location' => $data['overlay_location'] ?? '',
-            'subtitle' => $data['overlay_subtitle'] ?? '',
-            'title' => $data['overlay_title'] ?? '',
-            'time' => $data['overlay_time'] ?? '',
-            'organizer' => $data['overlay_organizer'] ?? '',
-        ];
-
-        EventOverlayUpdated::dispatch($overlayData, $activeChannel->slug);
+        EventOverlayUpdated::dispatch($activeChannel->currentOverlay(), $activeChannel->slug);
 
         return redirect()->route('admin.settings')->with('success', __('Event overlay updated.'));
     }

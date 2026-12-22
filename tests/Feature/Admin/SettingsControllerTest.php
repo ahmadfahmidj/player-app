@@ -1,7 +1,9 @@
 <?php
 
+use App\Events\EventOverlayUpdated;
 use App\Events\LogoUpdated;
 use App\Events\RunningTextUpdated;
+use App\Models\EventSchedule;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -165,4 +167,29 @@ test('settings page shows saved screen orientation', function () {
     $this->get(route('admin.settings'))
         ->assertOk()
         ->assertViewHas('screenOrientation', 'portrait_270');
+});
+
+test('saving the manual overlay broadcasts it when no event is active', function () {
+    Event::fake([EventOverlayUpdated::class]);
+
+    $this->post(route('admin.settings.event-overlay'), ['overlay_show' => 'on', 'overlay_title' => 'Manual Overlay'])
+        ->assertRedirect(route('admin.settings'));
+
+    Event::assertDispatched(EventOverlayUpdated::class, function ($event) {
+        return $event->overlayData['show'] === true
+            && $event->overlayData['title'] === 'Manual Overlay'
+            && $event->channelSlug === $this->channel->slug;
+    });
+});
+
+test('saving the manual overlay does not replace an active event on screen', function () {
+    Event::fake([EventOverlayUpdated::class]);
+    $schedule = EventSchedule::factory()->currentlyRunning()->create(['title' => 'Running Event']);
+    $schedule->channels()->attach($this->channel);
+
+    $this->post(route('admin.settings.event-overlay'), ['overlay_show' => 'on', 'overlay_title' => 'Manual Overlay'])
+        ->assertRedirect(route('admin.settings'));
+
+    expect(Setting::get($this->channel->id, 'overlay_title'))->toBe('Manual Overlay');
+    Event::assertDispatched(EventOverlayUpdated::class, fn ($event) => $event->overlayData['title'] === 'Running Event');
 });

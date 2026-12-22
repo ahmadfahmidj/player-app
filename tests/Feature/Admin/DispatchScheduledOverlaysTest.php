@@ -3,6 +3,7 @@
 use App\Events\EventOverlayUpdated;
 use App\Models\Channel;
 use App\Models\EventSchedule;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 
@@ -123,5 +124,19 @@ test('only affects channels that have the event schedule assigned', function () 
     Event::assertDispatched(EventOverlayUpdated::class, function ($event) {
         return $event->channelSlug === 'other'
             && $event->overlayData['show'] === false;
+    });
+});
+
+test('falls back to the manual overlay when no event is active', function () {
+    Event::fake([EventOverlayUpdated::class]);
+
+    Setting::set($this->channel->id, 'overlay_show', '1');
+    Setting::set($this->channel->id, 'overlay_title', 'Manual Overlay');
+
+    $this->artisan('overlay:dispatch');
+
+    Event::assertDispatched(EventOverlayUpdated::class, function ($event) {
+        return $event->overlayData['show'] === true
+            && $event->overlayData['title'] === 'Manual Overlay';
     });
 });

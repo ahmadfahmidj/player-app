@@ -29,14 +29,7 @@ class PlayerStateResource extends JsonResource
             'loop_mode' => $this->loop_mode,
             'running_text' => Setting::get($cid, 'running_text', 'Selamat datang di Rumah Sakit'),
             'logo_url' => $logoPath ? asset('storage/'.$logoPath) : null,
-            'overlay' => [
-                'show' => Setting::get($cid, 'overlay_show', '0') === '1',
-                'location' => Setting::get($cid, 'overlay_location', ''),
-                'subtitle' => Setting::get($cid, 'overlay_subtitle', ''),
-                'title' => Setting::get($cid, 'overlay_title', ''),
-                'time' => Setting::get($cid, 'overlay_time', ''),
-                'organizer' => Setting::get($cid, 'overlay_organizer', ''),
-            ],
+            'overlay' => $this->channel->currentOverlay(),
             'image_slides' => ImageSlide::where('channel_id', $cid)
                 ->orderBy('order')
                 ->get()
