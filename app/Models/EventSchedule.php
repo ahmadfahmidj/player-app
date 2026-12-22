@@ -48,14 +48,15 @@ class EventSchedule extends Model
     }
 
     /**
-     * The approved event that already occupies one of the given rooms in this period. Channels that are not a room never conflict.
+     * The event that already occupies one of the given rooms in this period. Channels that are not a room never conflict.
+     * Only approved events count, unless requests awaiting approval are included.
      *
      * @param  array<int, int|string>  $channelIds
      */
-    public static function findConflict(array $channelIds, CarbonInterface $startsAt, CarbonInterface $endsAt, ?int $ignoreId = null): ?self
+    public static function findConflict(array $channelIds, CarbonInterface $startsAt, CarbonInterface $endsAt, ?int $ignoreId = null, bool $includePending = false): ?self
     {
         return static::query()
-            ->approved()
+            ->whereIn('status', $includePending ? [EventScheduleStatus::Approved, EventScheduleStatus::Pending] : [EventScheduleStatus::Approved])
             ->where('starts_at', '<', $endsAt)
             ->where('ends_at', '>', $startsAt)
             ->whereHas('channels', fn (Builder $query) => $query->rooms()->whereKey($channelIds))

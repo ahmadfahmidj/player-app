@@ -112,10 +112,20 @@ test('a request that overlaps an approved event in the same room is refused', fu
     'right before' => ['08:00', '09:00', false],
 ]);
 
-test('another room or an unapproved event does not block a request', function () {
+test('a request that overlaps a request awaiting approval in the same room is refused', function () {
+    EventSchedule::factory()->pending()->create(['starts_at' => '2026-12-23 10:00', 'ends_at' => '2026-12-23 12:00'])
+        ->channels()->attach($this->room);
+
+    $this->post(route('schedule.requests.store'), $this->payload)->assertSessionHasErrors('start_time');
+
+    expect(session('errors')->first('start_time'))->toContain('menunggu persetujuan')->toContain('10.00 – 12.00')
+        ->and(EventSchedule::query()->count())->toBe(1);
+});
+
+test('another room or a rejected request does not block a request', function () {
     $period = ['starts_at' => '2026-12-23 09:00', 'ends_at' => '2026-12-23 11:00'];
     EventSchedule::factory()->create($period)->channels()->attach(Channel::factory()->room()->create());
-    EventSchedule::factory()->pending()->create($period)->channels()->attach($this->room);
+    EventSchedule::factory()->create([...$period, 'status' => EventScheduleStatus::Rejected])->channels()->attach($this->room);
 
     $this->post(route('schedule.requests.store'), $this->payload)->assertSessionHasNoErrors();
 });
