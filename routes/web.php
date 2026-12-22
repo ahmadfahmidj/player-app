@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\EventScheduleController;
 use App\Http\Controllers\Admin\EventScheduleReviewController;
 use App\Http\Controllers\Admin\ImageSlideController;
+use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\PlaybackController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\VideoController;
@@ -51,6 +52,11 @@ Route::middleware(['auth', \App\Http\Middleware\SetActiveChannel::class])->prefi
     Route::resource('/event-schedules', EventScheduleController::class)
         ->except(['show'])
         ->names('event-schedules');
+
+    // Notification bell
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
+    Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
     // Image Slides
     Route::get('/image-slides', [ImageSlideController::class, 'index'])->name('image-slides');

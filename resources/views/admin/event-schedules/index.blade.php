@@ -42,7 +42,7 @@
                 </h2>
                 <ul class="divide-y divide-gray-300">
                     @foreach ($pendingRequests as $schedule)
-                        <li class="flex flex-col lg:flex-row lg:items-center gap-3 px-4 py-3">
+                        <li id="request-{{ $schedule->id }}" class="flex flex-col lg:flex-row lg:items-center gap-3 px-4 py-3 scroll-mt-20 target:bg-orange-100">
                             <div class="flex-1 min-w-0 text-sm text-gray-700">
                                 <p class="font-bold text-gray-800">{{ $schedule->title }}</p>
                                 <p>{{ $schedule->channels->pluck('name')->implode(', ') }},

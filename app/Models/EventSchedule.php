@@ -7,6 +7,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Notifications\DatabaseNotification;
 
 class EventSchedule extends Model
 {
@@ -78,6 +79,32 @@ class EventSchedule extends Model
     public function timeRange(): string
     {
         return $this->starts_at->format('H.i').' – '.$this->ends_at->format('H.i');
+    }
+
+    /**
+     * What admins are told about a new request. The phone number is left out on purpose.
+     *
+     * @return array{schedule_id: int, title: string, room: string, date: string, time: string, organizer: string, requester_name: string}
+     */
+    public function requestSummary(): array
+    {
+        return [
+            'schedule_id' => $this->id,
+            'title' => $this->title,
+            'room' => $this->roomNames(),
+            'date' => $this->starts_at->format('d/m/Y'),
+            'time' => $this->timeRange(),
+            'organizer' => $this->organizer,
+            'requester_name' => $this->requester_name,
+        ];
+    }
+
+    /**
+     * Once a request is handled, no admin needs to look at its notification anymore.
+     */
+    public function markNotificationsAsRead(): void
+    {
+        DatabaseNotification::query()->unread()->where('data->schedule_id', $this->id)->update(['read_at' => now()]);
     }
 
     /** @param Builder<EventSchedule> $query */

@@ -139,6 +139,7 @@
                         </div>
                     </div>
                 @endif
+                @include('admin.partials.notification-bell')
                 <a href="{{ isset($activeChannel) && !$activeChannel->is_main ? route('player.channel', $activeChannel->slug) : route('player') }}"
                     target="_blank"
                     class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1 bg-gray-200 text-gray-700 rounded border border-gray-400 hover:bg-gray-300 transition-all shadow-sm">
@@ -192,10 +193,9 @@
                             d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
                     {{ __('Event Schedules') }}
-                    @if ($pendingRequestCount ?? 0)
-                        <span class="ml-auto bg-red-600 text-white text-[10px] font-bold leading-none rounded-full px-1.5 py-1"
-                            title="{{ __('Awaiting approval') }}">{{ $pendingRequestCount }}</span>
-                    @endif
+                    <span id="pending-request-count" {{ ($pendingRequestCount ?? 0) ? '' : 'hidden' }}
+                        class="ml-auto bg-red-600 text-white text-[10px] font-bold leading-none rounded-full px-1.5 py-1"
+                        title="{{ __('Awaiting approval') }}">{{ $pendingRequestCount ?? 0 }}</span>
                 </a>
                 <a href="{{ route('admin.settings') }}"
                     class="text-xs text-gray-800 cursor-pointer hover:bg-gray-300 px-2 py-1.5 rounded flex items-center gap-1.5 {{ request()->routeIs('admin.settings') ? 'bg-gray-300 font-bold' : '' }}">
@@ -267,6 +267,24 @@
             @yield('content')
 
         </main>
+    </div>
+
+    <!-- New Schedule Request Notification (filled in by admin.js) -->
+    <div role="status" class="fixed bottom-4 right-4 z-40 w-80 max-w-[calc(100vw-2rem)]">
+        <div id="schedule-request-notification" hidden
+            class="bg-white border border-gray-400 border-l-4 border-l-orange-500 rounded shadow-xl p-4 text-sm text-gray-700">
+            <p class="font-bold text-orange-700">{{ __('New schedule request') }}</p>
+            <p data-field="title" class="mt-1 font-bold text-gray-800 break-words line-clamp-2"></p>
+            <p><span data-field="room"></span>, <span data-field="date"></span>, <span data-field="time"></span></p>
+            <p class="break-words">{{ __('Requested by') }}: <span data-field="requester_name"></span> (<span data-field="organizer"></span>)</p>
+            <p>{{ __('Awaiting approval') }}: <span data-field="pending_count"></span></p>
+            <div class="mt-3 flex gap-2">
+                <a href="{{ route('admin.event-schedules.index') }}" data-check
+                    class="bg-orange-700 hover:bg-orange-800 text-white text-xs font-bold px-4 py-2 rounded shadow transition-colors">{{ __('Check request') }}</a>
+                <button type="button" data-dismiss
+                    class="bg-gray-200 hover:bg-gray-300 border border-gray-400 text-gray-800 text-xs font-bold px-4 py-2 rounded shadow transition-colors">{{ __('Close') }}</button>
+            </div>
+        </div>
     </div>
 
     <!-- Edit Channel Slug Modal -->

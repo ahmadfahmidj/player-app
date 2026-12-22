@@ -56,6 +56,8 @@ class EventScheduleReviewController extends Controller
 
     private function reviewed(EventSchedule $eventSchedule, string $message): RedirectResponse
     {
+        $eventSchedule->markNotificationsAsRead();
+
         return redirect()->route('admin.event-schedules.index')
             ->with('success', $message)
             ->with('whatsappUrl', WhatsAppMessage::fromSettings()->url($eventSchedule));
