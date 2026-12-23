@@ -2,11 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\ParticipantValidationRules;
 use App\Models\EventSchedule;
 use App\Support\DateInput;
 use App\Support\EventScheduleStatus;
-use App\Support\ParticipantOrigin;
-use App\Support\RoomSetup;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -14,6 +13,8 @@ use Illuminate\Validation\Validator;
 
 class ScheduleRequestRequest extends FormRequest
 {
+    use ParticipantValidationRules;
+
     public function authorize(): bool
     {
         return true;
@@ -50,12 +51,7 @@ class ScheduleRequestRequest extends FormRequest
             'title' => ['required', 'string', 'max:200'],
             'requester_name' => ['required', 'string', 'max:100'],
             'requester_phone' => ['required', 'string', 'regex:/^628\d{7,11}$/'],
-            'participant_count' => ['required', 'integer', 'min:1', 'max:9999'],
-            'participant_origins' => ['required', 'list'],
-            'participant_origins.*' => ['required', 'distinct', Rule::enum(ParticipantOrigin::class)],
-            'room_setups' => ['required', 'list'],
-            'room_setups.*' => ['required', 'distinct', Rule::enum(RoomSetup::class)],
-            'notes' => ['nullable', 'string', 'max:1000'],
+            ...$this->participantRules(isRequired: true),
         ];
     }
 
@@ -66,9 +62,7 @@ class ScheduleRequestRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                $roomSetups = $this->input('room_setups');
-
-                if (is_array($roomSetups) && count($roomSetups) > 1 && in_array(RoomSetup::None->value, $roomSetups, true)) {
+                if ($this->hasContradictingRoomSetups()) {
                     $validator->errors()->add('room_setups', '"Tidak ada" tidak bisa dipilih bersama kebutuhan lain.');
                 }
             },

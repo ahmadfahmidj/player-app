@@ -3,6 +3,8 @@
 use App\Models\Channel;
 use App\Models\EventSchedule;
 use App\Models\User;
+use App\Support\ParticipantOrigin;
+use App\Support\RoomSetup;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->create());
@@ -139,6 +141,102 @@ test('admin can update an event schedule', function () {
     ])->assertRedirect(route('admin.event-schedules.index'));
 
     expect($schedule->fresh()->title)->toBe('New Title');
+});
+
+/** @return array<string, mixed> */
+function schedulePayload(EventSchedule $schedule, array $override = []): array
+{
+    return [
+        'title' => $schedule->title,
+        'starts_at' => $schedule->starts_at->format('Y-m-d H:i:s'),
+        'ends_at' => $schedule->ends_at->format('Y-m-d H:i:s'),
+        'channel_ids' => $schedule->channels->modelKeys(),
+        ...$override,
+    ];
+}
+
+describe('participants, room setup and notes', function () {
+    beforeEach(function () {
+        $this->schedule = EventSchedule::factory()->upcomingIn(30)->create([
+            'participant_count' => 25,
+            'participant_origins' => [ParticipantOrigin::Internal],
+            'room_setups' => [RoomSetup::UShape, RoomSetup::Podium],
+            'notes' => 'Butuh 2 mikrofon',
+        ]);
+        $this->schedule->channels()->attach($this->channel);
+    });
+
+    test('the edit form shows the saved values', function () {
+        $this->withoutVite()->get(route('admin.event-schedules.edit', $this->schedule))
+            ->assertSee('value="25"', false)
+            ->assertSee('value="internal" checked', false)
+            ->assertDontSee('value="external" checked', false)
+            ->assertSee('value="u_shape" checked', false)
+            ->assertSee('value="podium" checked', false)
+            ->assertSee('Butuh 2 mikrofon</textarea>', false);
+    });
+
+    test('admin can change them', function () {
+        $this->put(route('admin.event-schedules.update', $this->schedule), schedulePayload($this->schedule, [
+            'participant_count' => '40',
+            'participant_origins' => ['internal', 'external'],
+            'room_setups' => ['none'],
+            'notes' => 'Tanpa mikrofon',
+        ]))->assertSessionHasNoErrors();
+
+        expect($this->schedule->fresh())
+            ->participant_count->toBe(40)
+            ->participant_origins->all()->toBe([ParticipantOrigin::Internal, ParticipantOrigin::External])
+            ->room_setups->all()->toBe([RoomSetup::None])
+            ->notes->toBe('Tanpa mikrofon');
+    });
+
+    test('admin can clear them', function () {
+        $this->put(route('admin.event-schedules.update', $this->schedule), schedulePayload($this->schedule, [
+            'participant_count' => '',
+            'participant_origins' => '',
+            'room_setups' => '',
+            'notes' => '',
+        ]))->assertSessionHasNoErrors();
+
+        expect($this->schedule->fresh())
+            ->participant_count->toBeNull()
+            ->participant_origins->toBeNull()
+            ->room_setups->toBeNull()
+            ->notes->toBeNull();
+    });
+
+    test('cleared choices stay cleared after a validation error', function () {
+        $this->withoutVite()
+            ->from(route('admin.event-schedules.edit', $this->schedule))
+            ->followingRedirects()
+            ->put(route('admin.event-schedules.update', $this->schedule), schedulePayload($this->schedule, [
+                'title' => '',
+                'participant_origins' => '',
+                'room_setups' => ['transit'],
+            ]))
+            ->assertDontSee('value="internal" checked', false)
+            ->assertDontSee('value="podium" checked', false)
+            ->assertSee('value="transit" checked', false);
+    });
+
+    test('invalid values are refused', function (array $override, string $field) {
+        $this->put(route('admin.event-schedules.update', $this->schedule), schedulePayload($this->schedule, $override))
+            ->assertSessionHasErrors($field);
+    })->with([
+        'zero participants' => [['participant_count' => 0], 'participant_count'],
+        'unknown origin' => [['participant_origins' => ['x']], 'participant_origins.0'],
+        'unknown room setup' => [['room_setups' => ['x']], 'room_setups.0'],
+        'no special setup with another one' => [['room_setups' => ['none', 'podium']], 'room_setups'],
+        'notes too long' => [['notes' => str_repeat('a', 1001)], 'notes'],
+    ]);
+
+    test('the schedule list shows them for a schedule without a requester', function () {
+        $this->withoutVite()->get(route('admin.event-schedules.index'))
+            ->assertSee('25 (Internal RSUD)')
+            ->assertSee('Setting U, Podium')
+            ->assertSee('Butuh 2 mikrofon');
+    });
 });
 
 test('admin can delete an event schedule', function () {

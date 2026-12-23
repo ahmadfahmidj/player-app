@@ -122,7 +122,7 @@
                         </div>
 
                         @foreach ($choiceFields as $name => $field)
-                            <fieldset data-choices>
+                            <fieldset data-choices="required">
                                 <legend class="{{ $labelClass }}">{{ $field['label'] }} <span class="font-normal text-gray-600">(boleh pilih lebih dari satu)</span></legend>
                                 <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                     @foreach ($field['options'] as $option)
