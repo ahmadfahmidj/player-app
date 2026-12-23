@@ -22,6 +22,10 @@
         'requester_name' => ['label' => 'Nama pengusul', 'placeholder' => 'Nama lengkap', 'maxlength' => 100],
         'requester_phone' => ['label' => 'Nomor HP/WA', 'placeholder' => '081234567890', 'maxlength' => 20],
     ];
+    $choiceFields = [
+        'participant_origins' => ['label' => 'Asal peserta', 'options' => \App\Support\ParticipantOrigin::cases()],
+        'room_setups' => ['label' => 'Kebutuhan setting tempat khusus', 'options' => \App\Support\RoomSetup::cases()],
+    ];
 @endphp
 
 <body class="min-h-screen bg-gray-200 text-gray-800 antialiased selection:bg-orange-500/30" style="font-family: 'Outfit', sans-serif">
@@ -107,6 +111,43 @@
                                 @enderror
                             </div>
                         @endforeach
+
+                        <div>
+                            <label for="participant_count" class="{{ $labelClass }}">Jumlah peserta</label>
+                            <input id="participant_count" type="number" name="participant_count" value="{{ old('participant_count') }}"
+                                placeholder="Contoh: 25" min="1" max="9999" step="1" inputmode="numeric" required class="{{ $inputClass }}">
+                            @error('participant_count')
+                                <p class="mt-1 {{ $errorClass }}">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        @foreach ($choiceFields as $name => $field)
+                            <fieldset data-choices>
+                                <legend class="{{ $labelClass }}">{{ $field['label'] }} <span class="font-normal text-gray-600">(boleh pilih lebih dari satu)</span></legend>
+                                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    @foreach ($field['options'] as $option)
+                                        <label class="flex cursor-pointer items-center gap-3 rounded border border-gray-400 bg-white px-3 py-2.5 text-base text-gray-900 transition-colors hover:bg-gray-50 has-checked:border-orange-600 has-checked:bg-orange-50 has-focus-visible:ring-2 has-focus-visible:ring-orange-500">
+                                            <input type="checkbox" name="{{ $name }}[]" value="{{ $option->value }}" @checked(in_array($option->value, (array) old($name), true)) @if ($option === \App\Support\RoomSetup::None) data-exclusive @endif class="size-4 shrink-0 accent-orange-700 focus:outline-none">
+                                            {{ $option->label() }}
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @error($name)
+                                    <p class="mt-1 {{ $errorClass }}">{{ $message }}</p>
+                                @enderror
+                                @error("{$name}.*")
+                                    <p class="mt-1 {{ $errorClass }}">{{ $message }}</p>
+                                @enderror
+                            </fieldset>
+                        @endforeach
+
+                        <div>
+                            <label for="notes" class="{{ $labelClass }}">Keterangan <span class="font-normal text-gray-600">(opsional)</span></label>
+                            <textarea id="notes" name="notes" rows="3" maxlength="1000" placeholder="Contoh: butuh 2 mikrofon tambahan" class="{{ $inputClass }}">{{ old('notes') }}</textarea>
+                            @error('notes')
+                                <p class="mt-1 {{ $errorClass }}">{{ $message }}</p>
+                            @enderror
+                        </div>
 
                         <button type="submit" class="w-full cursor-pointer rounded bg-orange-700 px-6 py-3 text-base font-bold text-white shadow transition-colors hover:bg-orange-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-orange-300">
                             Kirim pengajuan

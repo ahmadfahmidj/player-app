@@ -20,6 +20,9 @@ beforeEach(function () {
         'title' => 'Rapat Evaluasi',
         'requester_name' => 'Budi Santoso',
         'requester_phone' => '0812-3456-7890',
+        'participant_count' => 25,
+        'participant_origins' => ['internal', 'external'],
+        'room_setups' => ['u_shape', 'podium'],
     ];
 });
 

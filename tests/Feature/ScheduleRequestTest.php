@@ -3,6 +3,8 @@
 use App\Models\Channel;
 use App\Models\EventSchedule;
 use App\Support\EventScheduleStatus;
+use App\Support\ParticipantOrigin;
+use App\Support\RoomSetup;
 
 beforeEach(function () {
     $this->travelTo('2026-12-22 09:00:00');
@@ -16,6 +18,9 @@ beforeEach(function () {
         'title' => 'Rapat Evaluasi',
         'requester_name' => 'Budi Santoso',
         'requester_phone' => '0812-3456-7890',
+        'participant_count' => 25,
+        'participant_origins' => ['internal', 'external'],
+        'room_setups' => ['u_shape', 'podium'],
     ];
 });
 
@@ -58,6 +63,55 @@ test('a guest can request a schedule', function () {
         ->and($schedule->starts_at->format('Y-m-d H:i'))->toBe('2026-12-23 09:00')
         ->and($schedule->ends_at->format('Y-m-d H:i'))->toBe('2026-12-23 11:00')
         ->and($schedule->channels->modelKeys())->toBe([$this->room->id]);
+});
+
+test('a request stores the participants, the room setup and the notes', function () {
+    $this->post(route('schedule.requests.store'), [...$this->payload, 'notes' => 'Butuh 2 mikrofon'])->assertSessionHasNoErrors();
+
+    $schedule = EventSchedule::query()->sole();
+
+    expect($schedule->participant_count)->toBe(25)
+        ->and($schedule->participant_origins->all())->toBe([ParticipantOrigin::Internal, ParticipantOrigin::External])
+        ->and($schedule->room_setups->all())->toBe([RoomSetup::UShape, RoomSetup::Podium])
+        ->and($schedule->notes)->toBe('Butuh 2 mikrofon');
+});
+
+test('the notes are optional', function () {
+    $this->post(route('schedule.requests.store'), [...$this->payload, 'notes' => ''])->assertSessionHasNoErrors();
+
+    expect(EventSchedule::query()->sole()->notes)->toBeNull();
+});
+
+test('the form keeps the participants, the room setup and the notes after a validation error', function () {
+    $this->withoutVite()
+        ->from(route('schedule.requests.create'))
+        ->followingRedirects()
+        ->post(route('schedule.requests.store'), [...$this->payload, 'notes' => 'Butuh 2 mikrofon', 'title' => ''])
+        ->assertSee('value="25"', false)
+        ->assertSee('value="internal" checked', false)
+        ->assertSee('value="external" checked', false)
+        ->assertSee('value="u_shape" checked', false)
+        ->assertSee('value="podium" checked', false)
+        ->assertDontSee('value="classical" checked', false)
+        ->assertSee('Butuh 2 mikrofon</textarea>', false);
+});
+
+test('an unknown choice is refused with an Indonesian message', function () {
+    $this->post(route('schedule.requests.store'), [...$this->payload, 'participant_origins' => ['x'], 'room_setups' => ['x']])
+        ->assertSessionHasErrors([
+            'participant_origins.0' => 'Asal peserta tidak valid.',
+            'room_setups.0' => 'Kebutuhan setting tempat khusus tidak valid.',
+        ]);
+});
+
+test('no special room setup can be chosen on its own but not with another one', function () {
+    $this->post(route('schedule.requests.store'), [...$this->payload, 'room_setups' => ['none', 'podium']])
+        ->assertSessionHasErrors('room_setups');
+
+    $this->post(route('schedule.requests.store'), [...$this->payload, 'room_setups' => ['none']])
+        ->assertSessionHasNoErrors();
+
+    expect(EventSchedule::query()->sole()->room_setups->all())->toBe([RoomSetup::None]);
 });
 
 test('the date can be entered as dd/mm/yyyy', function (string $input) {
@@ -103,6 +157,17 @@ test('invalid requests are refused', function (array $override, string $field) {
     'date is an array' => [['date' => ['23/12/2026']], 'date'],
     'start time already passed' => [['date' => '2026-12-22', 'start_time' => '08:00'], 'start_time'],
     'end before start' => [['end_time' => '08:00'], 'end_time'],
+    'no participant count' => [['participant_count' => ''], 'participant_count'],
+    'zero participants' => [['participant_count' => 0], 'participant_count'],
+    'too many participants' => [['participant_count' => 10000], 'participant_count'],
+    'participant count is not a number' => [['participant_count' => 'banyak'], 'participant_count'],
+    'no participant origin' => [['participant_origins' => []], 'participant_origins'],
+    'blank participant origin' => [['participant_origins' => ['']], 'participant_origins.0'],
+    'same participant origin twice' => [['participant_origins' => ['internal', 'internal']], 'participant_origins.0'],
+    'participant origin is not a list' => [['participant_origins' => 'internal'], 'participant_origins'],
+    'no room setup' => [['room_setups' => []], 'room_setups'],
+    'nested room setup' => [['room_setups' => [['podium']]], 'room_setups.0'],
+    'notes too long' => [['notes' => str_repeat('a', 1001)], 'notes'],
     'unknown room' => [['channel_id' => 999], 'channel_id'],
 ]);
 

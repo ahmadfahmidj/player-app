@@ -32,7 +32,10 @@ class ScheduleRequestController extends Controller
         $room = Channel::query()->findOrFail($request->integer('channel_id'));
 
         $schedule = EventSchedule::query()->create([
-            ...$request->safe()->only(['title', 'organizer', 'requester_name', 'requester_phone']),
+            ...$request->safe()->only([
+                'title', 'organizer', 'requester_name', 'requester_phone',
+                'participant_count', 'participant_origins', 'room_setups', 'notes',
+            ]),
             'location' => mb_substr($room->name, 0, 100),
             'starts_at' => $request->startsAt(),
             'ends_at' => $request->endsAt(),
