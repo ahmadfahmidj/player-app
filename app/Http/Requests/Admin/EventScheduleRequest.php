@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Concerns\ParticipantValidationRules;
 use App\Models\EventSchedule;
 use App\Support\DateInput;
 use App\Support\EventScheduleStatus;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Validator;
 
 class EventScheduleRequest extends FormRequest
 {
+    use ParticipantValidationRules;
+
     public function authorize(): bool
     {
         return true;
@@ -54,6 +57,7 @@ class EventScheduleRequest extends FormRequest
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'channel_ids' => ['required', 'array', 'min:1'],
             'channel_ids.*' => ['integer', 'exists:channels,id'],
+            ...$this->participantRules(isRequired: false),
         ];
     }
 
@@ -65,6 +69,11 @@ class EventScheduleRequest extends FormRequest
     public function after(): array
     {
         return [
+            function (Validator $validator): void {
+                if ($this->hasContradictingRoomSetups()) {
+                    $validator->errors()->add('room_setups', __('"No special setup" cannot be combined with another room setup.'));
+                }
+            },
             function (Validator $validator): void {
                 $eventSchedule = $this->route('event_schedule');
 
@@ -98,6 +107,21 @@ class EventScheduleRequest extends FormRequest
             'ends_at.after' => 'The end time must be after the start time.',
             'channel_ids.required' => 'Please select at least one channel.',
             'channel_ids.min' => 'Please select at least one channel.',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'participant_count' => __('Participants'),
+            'participant_origins' => __('Participant origin'),
+            'participant_origins.*' => __('Participant origin'),
+            'room_setups' => __('Special room setup'),
+            'room_setups.*' => __('Special room setup'),
+            'notes' => __('Notes'),
         ];
     }
 }

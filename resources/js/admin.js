@@ -1,5 +1,6 @@
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
+import './choices';
 
 window.Pusher = Pusher;
 

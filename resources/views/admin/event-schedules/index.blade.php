@@ -117,8 +117,8 @@
                                     @endif
                                     @if ($schedule->requester_name)
                                         <div class="text-xs text-gray-500">{{ __('Requested by') }}: {{ $schedule->requester_name }}</div>
-                                        <div class="text-xs text-gray-500">@include('admin.partials.request-details')</div>
                                     @endif
+                                    <div class="text-xs text-gray-500">@include('admin.partials.request-details')</div>
                                 </td>
                                 <td class="px-4 py-3 align-middle text-gray-700 text-xs">{{ $schedule->starts_at->format('d M Y H:i') }}
                                 </td>
