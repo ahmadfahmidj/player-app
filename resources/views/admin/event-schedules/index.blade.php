@@ -49,6 +49,7 @@
                                     {{ $schedule->starts_at->format('d M Y') }}, {{ $schedule->timeRange() }}</p>
                                 <p>{{ __('Organizer') }}: {{ $schedule->organizer }}</p>
                                 <p>{{ __('Requested by') }}: {{ $schedule->requester_name }} (+{{ $schedule->requester_phone }})</p>
+                                @include('admin.partials.request-details')
                             </div>
                             <div class="flex flex-wrap items-start gap-2">
                                 <form action="{{ route('admin.event-schedules.approve', $schedule) }}" method="POST">
@@ -116,6 +117,7 @@
                                     @endif
                                     @if ($schedule->requester_name)
                                         <div class="text-xs text-gray-500">{{ __('Requested by') }}: {{ $schedule->requester_name }}</div>
+                                        <div class="text-xs text-gray-500">@include('admin.partials.request-details')</div>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 align-middle text-gray-700 text-xs">{{ $schedule->starts_at->format('d M Y H:i') }}
@@ -207,6 +209,7 @@
                                 <p>{{ $schedule->channels->pluck('name')->implode(', ') }},
                                     {{ $schedule->starts_at->format('d M Y') }}, {{ $schedule->timeRange() }}</p>
                                 <p>{{ __('Requested by') }}: {{ $schedule->requester_name }} (+{{ $schedule->requester_phone }})</p>
+                                @include('admin.partials.request-details')
                                 <p>{{ __('Reason for rejection') }}: {{ $schedule->rejection_reason }}</p>
                             </div>
                             @if ($whatsAppUrl = $whatsApp->url($schedule))

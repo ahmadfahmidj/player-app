@@ -4,6 +4,8 @@ use App\Models\Channel;
 use App\Models\EventSchedule;
 use App\Models\User;
 use App\Support\EventScheduleStatus;
+use App\Support\ParticipantOrigin;
+use App\Support\RoomSetup;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->create());
@@ -33,6 +35,21 @@ test('the admin page lists requests with the requester', function () {
         ->assertSee('+6281234567890')
         ->assertViewHas('pendingRequestCount', 1);
 });
+
+test('the admin page shows the participants, the room setup and the notes in every status', function (EventScheduleStatus $status) {
+    $this->schedule->update([
+        'status' => $status,
+        'participant_count' => 25,
+        'participant_origins' => ParticipantOrigin::cases(),
+        'room_setups' => [RoomSetup::ZoomMeeting, RoomSetup::Podium],
+        'notes' => 'Butuh 2 mikrofon',
+    ]);
+
+    $this->withoutVite()->get(route('admin.event-schedules.index'))
+        ->assertSee('25 (Internal RSUD, Eksternal RSUD)')
+        ->assertSee('Zoom Meeting Set, Podium')
+        ->assertSee('Butuh 2 mikrofon');
+})->with(EventScheduleStatus::cases());
 
 test('approving a request offers a WhatsApp link with the filled in template', function () {
     $response = $this->patch(route('admin.event-schedules.approve', $this->schedule))

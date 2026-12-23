@@ -3,6 +3,8 @@
 namespace Database\Factories;
 
 use App\Support\EventScheduleStatus;
+use App\Support\ParticipantOrigin;
+use App\Support\RoomSetup;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -58,6 +60,9 @@ class EventScheduleFactory extends Factory
             'status' => EventScheduleStatus::Pending,
             'requester_name' => fake()->name(),
             'requester_phone' => '6281234567890',
+            'participant_count' => fake()->numberBetween(5, 100),
+            'participant_origins' => fake()->randomElements(ParticipantOrigin::cases()),
+            'room_setups' => [fake()->randomElement(RoomSetup::cases())],
         ]);
     }
 }

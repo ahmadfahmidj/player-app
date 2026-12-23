@@ -3,8 +3,11 @@
 namespace App\Models;
 
 use App\Support\EventScheduleStatus;
+use App\Support\ParticipantOrigin;
+use App\Support\RoomSetup;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\DatabaseNotification;
@@ -25,6 +28,10 @@ class EventSchedule extends Model
         'status',
         'requester_name',
         'requester_phone',
+        'participant_count',
+        'participant_origins',
+        'room_setups',
+        'notes',
         'rejection_reason',
         'reviewed_at',
     ];
@@ -40,6 +47,9 @@ class EventSchedule extends Model
             'ends_at' => 'datetime',
             'status' => EventScheduleStatus::class,
             'reviewed_at' => 'datetime',
+            'participant_count' => 'integer',
+            'participant_origins' => AsEnumCollection::of(ParticipantOrigin::class),
+            'room_setups' => AsEnumCollection::of(RoomSetup::class),
         ];
     }
 

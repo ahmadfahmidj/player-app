@@ -5,6 +5,8 @@ namespace App\Http\Requests;
 use App\Models\EventSchedule;
 use App\Support\DateInput;
 use App\Support\EventScheduleStatus;
+use App\Support\ParticipantOrigin;
+use App\Support\RoomSetup;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -48,6 +50,12 @@ class ScheduleRequestRequest extends FormRequest
             'title' => ['required', 'string', 'max:200'],
             'requester_name' => ['required', 'string', 'max:100'],
             'requester_phone' => ['required', 'string', 'regex:/^628\d{7,11}$/'],
+            'participant_count' => ['required', 'integer', 'min:1', 'max:9999'],
+            'participant_origins' => ['required', 'list'],
+            'participant_origins.*' => ['required', 'distinct', Rule::enum(ParticipantOrigin::class)],
+            'room_setups' => ['required', 'list'],
+            'room_setups.*' => ['required', 'distinct', Rule::enum(RoomSetup::class)],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }
 
@@ -57,6 +65,13 @@ class ScheduleRequestRequest extends FormRequest
     public function after(): array
     {
         return [
+            function (Validator $validator): void {
+                $roomSetups = $this->input('room_setups');
+
+                if (is_array($roomSetups) && count($roomSetups) > 1 && in_array(RoomSetup::None->value, $roomSetups, true)) {
+                    $validator->errors()->add('room_setups', '"Tidak ada" tidak bisa dipilih bersama kebutuhan lain.');
+                }
+            },
             function (Validator $validator): void {
                 if ($validator->errors()->isNotEmpty()) {
                     return;
@@ -114,6 +129,15 @@ class ScheduleRequestRequest extends FormRequest
             'date.after_or_equal' => 'Tanggal tidak boleh sebelum hari ini.',
             'end_time.after' => 'Jam selesai harus setelah jam mulai.',
             'requester_phone.regex' => 'Nomor HP/WA tidak valid. Contoh: 081234567890.',
+            'participant_count.integer' => 'Jumlah peserta harus berupa angka.',
+            'participant_count.min' => 'Jumlah peserta minimal :min orang.',
+            'participant_count.max' => 'Jumlah peserta maksimal :max orang.',
+            'participant_origins.required' => 'Pilih minimal satu asal peserta.',
+            'room_setups.required' => 'Pilih minimal satu kebutuhan setting tempat, atau "Tidak ada".',
+            'list' => ':attribute tidak valid.',
+            'distinct' => ':attribute tidak boleh dipilih dua kali.',
+            'participant_origins.*.enum' => 'Asal peserta tidak valid.',
+            'room_setups.*.enum' => 'Kebutuhan setting tempat khusus tidak valid.',
         ];
     }
 
@@ -131,6 +155,12 @@ class ScheduleRequestRequest extends FormRequest
             'title' => 'Keperluan',
             'requester_name' => 'Nama pengusul',
             'requester_phone' => 'Nomor HP/WA',
+            'participant_count' => 'Jumlah peserta',
+            'participant_origins' => 'Asal peserta',
+            'participant_origins.*' => 'Asal peserta',
+            'room_setups' => 'Kebutuhan setting tempat khusus',
+            'room_setups.*' => 'Kebutuhan setting tempat khusus',
+            'notes' => 'Keterangan',
         ];
     }
 }
